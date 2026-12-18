@@ -11,6 +11,28 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [1.1.0] - 2026-12-18
+
+### Review quality and convergence
+
+- Round 1 reviews the full PR. Every later round reviews only the delta from the last reviewed
+  SHA, including strict and high-stakes work. A fresh reviewer can confirm an empty delta to
+  meet the minimum when no fixes are pending.
+- Configure confidence thresholds, round limits, reviewer rotation, issue filing and risk
+  acceptance in the wizard or TOML. Standard defaults to a major threshold of 85 and 1–3 rounds.
+  Escalate unresolved work to a human at the cap.
+- Keep minor findings and nits advisory. Minor issues require opt-in and approval. Record a
+  verified fix, justified deferral, accepted risk or dismissal for each finding.
+- Use `daw metrics` to measure findings, dismissals, reviews and follow-up issue counts.
+- Start from the README's self-contained install and upgrade prompts.
+
+### Upgrade
+
+- Schema 1 settings remain supported. Preview changes with `daw diff` and apply with `daw update`.
+- The optional v1.1 verifier requires severity, numeric confidence, scope and evidence per
+  finding. Finish active PRs with the previous verifier or update their records before switching.
+  See [compatibility and migration](COMPATIBILITY.md#review-settings).
+
 ## [1.0.0] - 2026-12-18
 
 ### Stable configuration
@@ -167,7 +189,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.5.0...v0.6.0

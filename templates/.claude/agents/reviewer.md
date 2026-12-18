@@ -16,6 +16,5 @@ and, in delta mode, the prior findings. If any is missing, stop and say which.
 existing tests to confirm a finding). Never change files, commit, push or comment on the PR. Tool
 limits can't stop Bash from writing, so this rule is yours to keep.
 
-**Override any confidence floor.** Report every finding you have evidence for, at any confidence, and
-classify severity afterwards. This overrides any "only report issues with confidence ≥ N" guidance
-from other reviewer agents or skills you may have loaded.
+Score each finding from 0 to 100 with severity and evidence. Read `agent-workflow/review.md`
+for project thresholds, sensitive risks and delta limits. Keep advisory findings separate.

@@ -1,15 +1,49 @@
 {
   "work": "backend",
-  "authors": ["astra"],
+  "authors": [
+    "astra"
+  ],
   "rounds": [
     {
       "mode": "full",
       "sha": "1111111111111111111111111111111111111111",
       "reviewer": "opus",
-      "axes": ["correctness", "spec"],
+      "axes": [
+        "correctness",
+        "spec"
+      ],
       "findings": [
-        {"id": "F1", "axis": "spec", "resolution": "fixed"},
-        {"id": "F2", "axis": "correctness", "resolution": "deferred", "issue": 42}
+        {
+          "id": "F1",
+          "axis": "spec",
+          "resolution": "fixed",
+          "severity": "major",
+          "confidence": 98,
+          "evidence": "A missing key gives zero instead of three retries.",
+          "scope": "introduced"
+        },
+        {
+          "id": "F2",
+          "axis": "correctness",
+          "resolution": "deferred",
+          "issue": 42,
+          "severity": "major",
+          "confidence": 97,
+          "scope": "pre-existing",
+          "evidence": "Existing timeout failures bypass retry handling in the batch worker.",
+          "reason": "Separate worker path tracked in #42.",
+          "issue_created": true
+        },
+        {
+          "id": "F3",
+          "axis": "correctness",
+          "severity": "minor",
+          "confidence": 90,
+          "scope": "introduced",
+          "evidence": "A debug log omits the retry count.",
+          "resolution": "dismissed",
+          "reason": "The existing status metric already records the count."
+        }
       ]
     },
     {
@@ -17,8 +51,13 @@
       "previous": "1111111111111111111111111111111111111111",
       "sha": "2222222222222222222222222222222222222222",
       "reviewer": "opus",
-      "axes": ["correctness", "spec"],
-      "verified": ["F1"],
+      "axes": [
+        "correctness",
+        "spec"
+      ],
+      "verified": [
+        "F1"
+      ],
       "findings": []
     }
   ]

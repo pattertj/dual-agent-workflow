@@ -24,7 +24,7 @@ node "$CODEX_ROOT/scripts/codex-companion.mjs" task --cwd "$worktree" \
   `node "$CODEX_ROOT/scripts/codex-companion.mjs" adversarial-review --cwd "$worktree" --model "$model" --base "$ref" --scope branch`
   with prior findings as focus text. Use the base ref in round 1 and the previous Reviewed-SHA
   for linear deltas. The shortcut inherits `model_reasoning_effort` from Codex config. Use a
-  read-only `task` for correctness if the effort differs or a rewrite requires a range-diff.
+  read-only `task` for correctness if effort differs, the shortcut omits numeric scores or a rewrite requires a range-diff.
 - For UI changes include a screenshot or visual check.
 
 **Process hygiene.** The Codex companion starts an **app-server broker** (an

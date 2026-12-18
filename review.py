@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 
+from limits import SEVERITIES, settings, thresholds
 from policy import AXES, route
 
 SHA = re.compile("[a-f0-9]{40}")
@@ -26,6 +27,51 @@ def strings(data, key, required=False):
     return values
 
 
+def has_text(data, key):
+    return isinstance(data.get(key), str) and bool(data[key].strip())
+
+
+def disposition(finding, limits, approved, issue_exists, delta):
+    name = finding["id"]
+    severity = finding.get("severity")
+    score = finding.get("confidence")
+    require(severity in SEVERITIES, f"invalid severity for {name}")
+    require(type(score) is int and 0 <= score <= 100, f"invalid confidence for {name}")
+    require(has_text(finding, "evidence"), f"missing evidence for {name}")
+    risk = finding.get("risk", "ordinary")
+    require(risk in ("ordinary", "security", "data_loss", "financial"), f"invalid risk for {name}")
+    scope = finding.get("scope")
+    require(scope in ("introduced", "exposed", "pre-existing"), f"invalid scope for {name}")
+    level = SEVERITIES.index(severity)
+    credible = score >= thresholds(limits).get(severity, 101)
+    if risk != "ordinary" and not credible:
+        require(has_text(finding, "verification"), f"verify {risk} risk for {name} before disposition")
+    relevant = scope == "introduced" or (scope == "exposed" and severity == "blocker")
+    if delta and not relevant:
+        require(finding.get("resolution") == "dismissed", f"outside delta: dismiss {name} with a reason")
+    blocking = relevant and credible and level >= SEVERITIES.index(limits["minimum_blocking_severity"])
+    decision = finding.get("resolution")
+    if decision == "fixed":
+        return
+    require(has_text(finding, "reason"), f"missing disposition reason for {name}")
+    if decision in ("dismissed", "false-positive", "rejected"):
+        if blocking:
+            require(has_text(finding, "counterevidence"), f"disprove blocking finding {name} or resolve it")
+    elif decision == "accepted":
+        require(limits["allow_risk_acceptance"], "risk acceptance disabled")
+        require(not blocking or approved, f"human approval required to accept {name}")
+    elif decision == "deferred":
+        eligible = level >= SEVERITIES.index(limits["minimum_issue_severity"])
+        if severity == "minor":
+            eligible = limits["file_minor_findings"] and approved
+        require(credible and eligible, f"issue threshold or approval missing for {name}")
+        require(not blocking or approved, f"human approval required to defer {name}")
+        issue = finding.get("issue")
+        require(type(issue) is int and issue > 0 and issue_exists(issue), f"missing issue for {name}")
+    else:
+        raise ValueError(f"unresolved finding {name}")
+
+
 def verify(record, config, head, issue_exists, approved):
     require(isinstance(record, dict), "expected review object")
     require(isinstance(head, str) and SHA.fullmatch(head), "expected a full head SHA")
@@ -37,47 +83,61 @@ def verify(record, config, head, issue_exists, approved):
     require(isinstance(rounds, list) and rounds, "missing review rounds")
     has_spec = record.get("has_spec", True)
     require(type(has_spec) is bool, "has_spec must be boolean")
-    previous = None
+    limits = settings(config, work)
+    maximum = limits["maximum_rounds"]
+    require(len(rounds) <= maximum, "review limit exceeded. Escalate to a human")
+    previous = previous_reviewer = None
     seen = set()
     findings = set()
     pending = {}
     for index, item in enumerate(rounds, 1):
         require(isinstance(item, dict), "invalid round")
         sha = item.get("sha")
-        require(isinstance(sha, str) and SHA.fullmatch(sha) and sha not in seen, "invalid review SHA")
-        seen.add(sha)
+        require(isinstance(sha, str) and SHA.fullmatch(sha), "invalid review SHA")
         require(item.get("mode") == ("full" if index == 1 else "delta"), f"wrong mode in round {index}")
         require(item.get("previous") == previous, f"broken SHA chain in round {index}")
-        previous = sha
-        selection = route(config, work, authors, strings(item, "unavailable"), has_spec)
+        require(isinstance(item.get("findings"), list), "missing findings list")
+        require(type(item.get("empty_delta", False)) is bool, "empty_delta must be boolean")
+        if item.get("empty_delta") is True:
+            require(sha == previous and not pending and not item["findings"]
+                    and index <= limits["minimum_rounds"], "invalid unchanged-head confirmation")
+        else:
+            require(sha not in seen, "duplicate review SHA")
+        seen.add(sha)
+        selection = route(config, work, authors, strings(item, "unavailable"), has_spec,
+                          previous_reviewer, pending.values())
         require(item.get("reviewer") == selection["reviewer"], "reviewer conflicts with project route")
         if selection["skipped"]:
             require(item.get("skipped") == selection["skipped"], "missing fallback reasons")
+        previous, previous_reviewer = sha, item["reviewer"]
         axes = set(strings(item, "axes", required=True))
-        required = set(selection["axes"]) if index == 1 else {"correctness", *pending.values()}
+        required = set(selection["axes"])
         require(required <= axes <= set(AXES), f"invalid or missing axes in round {index}")
-        require(set(strings(item, "verified")) == set(pending), f"unverified fixes in round {index}")
-        pending = {}
-        require(isinstance(item.get("findings"), list), "missing findings list")
+        verified = set(strings(item, "verified"))
+        carry = set(strings(item, "unverified"))
+        require(not verified.intersection(carry) and verified | carry == set(pending),
+                f"missing or inconsistent fix verification in round {index}")
+        pending = {name: pending[name] for name in carry}
         for finding in item["findings"]:
             require(isinstance(finding, dict), "invalid finding")
             name, axis = finding.get("id"), finding.get("axis")
             require(isinstance(name, str) and name.strip() and name not in findings, "invalid finding ID")
             require(isinstance(axis, str) and axis in axes, "finding on unreviewed axis")
             findings.add(name)
-            resolution = finding.get("resolution")
-            if resolution == "fixed":
+            try:
+                disposition(finding, limits, approved, issue_exists, index > 1)
+            except ValueError as error:
+                if index == maximum:
+                    raise ValueError(f"review limit reached. Escalate to a human: {error}") from error
+                raise
+            if finding["resolution"] == "fixed":
                 pending[name] = axis
-            elif resolution == "deferred":
-                issue = finding.get("issue")
-                require(type(issue) is int and issue > 0 and issue_exists(issue), f"missing issue for {name}")
-            else:
-                reason = finding.get("reason")
-                require(resolution in ("false-positive", "rejected") and isinstance(reason, str)
-                        and reason.strip(), f"unresolved finding {name}")
+    require(len(rounds) >= limits["minimum_rounds"], "minimum review rounds not met")
+    if len(rounds) == maximum:
+        require(not pending and previous == head, "review limit reached. Escalate to a human")
     require(not pending, "fixes require another review")
     require(previous == head, "last review does not match PR head")
-    if selection["human_approval"]:
+    if limits["require_human_approval"]:
         require(approved, "missing human approval on the final SHA")
     print(f"verified {len(rounds)} review round(s) at {head}")
 
@@ -130,12 +190,21 @@ def github_review(config):
     comments = api(f"{repo}/issues/{number}/comments?per_page=100", pages=True)
     reviews = api(f"{pull}/reviews?per_page=100", pages=True)
 
+    closed = set()
+
     def issue_exists(issue):
         data = api(f"{repo}/issues/{issue}")
+        if data.get("state") == "closed":
+            closed.add(issue)
         return data["number"] == issue and "pull_request" not in data
 
-    verify(latest_record(comments), config, head, issue_exists,
-           has_approval(reviews, head, pr["user"]["login"]))
+    record = latest_record(comments)
+    verify(record, config, head, issue_exists, has_approval(reviews, head, pr["user"]["login"]))
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            print("### Review metrics", file=summary)
+            for key, value in metrics([record], closed).items():
+                print(f"- {key}: {value}", file=summary)
 
 
 def run_review(args, config):
@@ -146,3 +215,48 @@ def run_review(args, config):
     text = sys.stdin.read() if args.target == "-" else Path(args.target).read_text(encoding="utf-8")
     verify(json.loads(text), config, args.head, lambda number: number in args.issue,
            args.approved_sha == args.head)
+
+
+def metrics(records, closed, github=False):
+    require(records, "supply one JSON record per PR")
+    total_rounds = total_findings = dismissed = 0
+    linked, created = set(), set()
+    for record in records:
+        require(isinstance(record, dict) and isinstance(record.get("rounds"), list)
+                and record["rounds"], "missing review rounds")
+        total_rounds += len(record["rounds"])
+        for item in record["rounds"]:
+            require(isinstance(item, dict) and isinstance(item.get("findings"), list), "invalid round")
+            for finding in item["findings"]:
+                require(isinstance(finding, dict), "invalid finding")
+                total_findings += 1
+                decision = finding.get("resolution")
+                if decision in ("dismissed", "false-positive", "rejected"):
+                    dismissed += 1
+                if decision == "deferred":
+                    issue = finding.get("issue")
+                    require(type(issue) is int and issue > 0, "missing deferred issue number")
+                    linked.add(issue)
+                    if finding.get("issue_created") is True:
+                        created.add(issue)
+    if github:
+        closed = {number for number in linked
+                  if api("repos/{owner}/{repo}/issues/" + str(number))["state"] == "closed"}
+    return {
+        "pull_requests": len(records),
+        "findings": total_findings,
+        "findings_per_pr": total_findings / len(records),
+        "dismissal_rate": dismissed / total_findings if total_findings else 0,
+        "rounds_per_pr": total_rounds / len(records),
+        "issues_linked": len(linked),
+        "issues_created": len(created),
+        "issues_closed": len(linked.intersection(closed)) if closed is not None else None,
+    }
+
+
+def run_metrics(args):
+    require(args.target, "use daw metrics RECORD_OR_DIRECTORY")
+    path = Path(args.target)
+    files = sorted(path.glob("*.json")) if path.is_dir() else [path]
+    records = [json.loads(file.read_text(encoding="utf-8")) for file in files]
+    print(json.dumps(metrics(records, args.closed_issue, args.github), indent=2))

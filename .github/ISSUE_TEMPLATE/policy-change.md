@@ -19,7 +19,7 @@ assignees: ""
 ## Which invariant does this touch?
 
 <!-- Cross-check against the 8 invariants in README.md. If your change weakens one of them
-     (e.g. lets an author review its own work, or drops the fixed-or-filed rule), say so
+     (e.g. lets an author review its own work, or skips the delta review of a fix), say so
      explicitly and justify it — those exist on purpose. -->
 
 - [ ] This change does NOT weaken any of the 8 invariants

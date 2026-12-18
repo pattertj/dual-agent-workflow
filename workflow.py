@@ -12,10 +12,10 @@ import tempfile
 import tomllib
 
 from diagnostics import doctor
-from review import run_review
-from policy import PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
+from review import run_metrics, run_review
+from policy import AXES, PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
@@ -126,6 +126,9 @@ def plan(root, files, installed, show_diff):
 
 
 def run(args):
+    if args.command == "metrics":
+        run_metrics(args)
+        return 0
     if args.command in ("route", "verify"):
         root = Path.cwd()
     else:
@@ -142,7 +145,8 @@ def run(args):
         run_review(args, config)
         return 0
     if args.command == "route":
-        result = route(config, args.target or "", args.author, args.unavailable, not args.no_spec)
+        result = route(config, args.target or "", args.author, args.unavailable, not args.no_spec,
+                       args.previous_reviewer, args.fixed_axis)
         print(json.dumps(result, indent=2))
         return 0
     models = config["models"]
@@ -190,13 +194,17 @@ def run(args):
 def main(argv=None, *, legacy=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["init", "diff", "update", "doctor", "route", "verify"])
+    parser.add_argument("command", choices=["init", "diff", "update", "doctor", "route", "verify", "metrics"])
     parser.add_argument("--head")
     parser.add_argument("--issue", type=int, action="append", default=[])
+    parser.add_argument("--closed-issue", type=int, action="append", help="closed follow-up for metrics")
     parser.add_argument("--approved-sha")
     parser.add_argument("--github", action="store_true")
     parser.set_defaults(legacy=legacy)
-    parser.add_argument("target", nargs="?", help="project directory, or work type for route")
+    parser.add_argument("target", nargs="?", help="project directory, work type for route, or review file/directory")
+    parser.add_argument("--previous-reviewer", help="last reviewer alias for a delta round")
+    parser.add_argument("--fixed-axis", choices=AXES, action="append", default=[],
+                        help="axis with a pending fix to verify in a delta")
     parser.add_argument("--author", action="append", default=[])
     parser.add_argument("--unavailable", action="append", default=[])
     parser.add_argument("--no-spec", action="store_true")

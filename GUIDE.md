@@ -25,7 +25,7 @@ Using a **different vendor** for review breaks that:
   author's model biases, so it catches things a self-review never would.
 - **Two model families, two sets of blind spots.** Different model families can fail differently. Where they
   disagree is exactly where the interesting bugs live.
-- **A paper trail.** Findings get written down, adjudicated, and either fixed or filed as issues — so
+- **A paper trail.** Findings get written down, adjudicated, and resolved with a recorded reason — so
   nothing quietly disappears.
 
 The cost is coordination overhead, which is why the process scales *down* for cheap changes (one light
@@ -84,7 +84,7 @@ Compare the answers with the installed table and the project's definition of hig
 **Small change** (fix a typo'd label, tweak a query):
 1. You describe the change to Claude.
 2. Claude routes it (UI → it builds; backend → it dispatches Codex), test-first, in a worktree.
-3. Review the full change. Fix or file findings. Review any fixes as deltas.
+3. Review the full change. Apply the review thresholds. Review any fixes as deltas.
 4. CI green → squash-merge → issue closed. Done.
 
 **High-stakes change** (touches `{{HIGH_STAKES_DOMAIN}}`):
@@ -95,22 +95,18 @@ Compare the answers with the installed table and the project's definition of hig
 3. **Reviewers** (fresh Claude, one per axis: correctness, spec, standards) review the *entire* diff
    in round 1 and report findings. Each later round reviews only the fix commits since the last
    round: it checks every fix actually fixed its finding, then looks for new problems the fixes
-   introduced. Codex fixes them. Repeat
-   with a **new** reviewer each round until every finding is **fixed or filed**.
+   introduced. Codex fixes them. Use fresh reviewers, two rounds minimum and five maximum
+   by default. Escalate unresolved work at the limit.
 4. **You approve the final commit SHA.** (Strict also requires approval for ordinary work.)
 5. Merge, close the issue, clean up the worktree.
 
 ## 8. The rules people trip over
 
-- **"Approve" is not the finish line.** The loop ends when every finding is *fixed or filed as an
-  issue* — a green verdict with unaddressed findings is not done.
-- **Reviewers never edit.** If a reviewer starts "helpfully" fixing things, it's now an author and can
-  no longer review that code. Findings only; the Engineer fixes.
-- **Reviewers report everything, one axis each.** Stock reviewer agents suppress anything below ~80%
-  confidence and quietly drop real bugs, so the repo ships its own reviewer that reports *everything*
-  and sorts severity afterwards. Each round runs separate fresh reviewers for **correctness**, **spec**
-  (does it do what the issue and design asked?) and, on high-stakes work, **standards**, so that "it
-  follows every convention" can't hide "it does the wrong thing".
+- **Score confidence and impact separately.** A reproducible nit still needs no issue. A major
+  defect needs a score of 85 to block ordinary standard work. See [review settings](README.md#review-thresholds-and-limits).
+- **Reviewers never edit.** The Engineer applies fixes. Each reviewer handles a single axis.
+- **Record the decision.** Verify fixes, link approved deferrals and explain accepted risks and
+  dismissals. A blocking dismissal requires counterevidence.
 - **Fresh reviewer every round.** Re-using the same reviewer anchors it to its earlier take. New one
   each time.
 - **Only round 1 sees the whole change.** Later rounds review just the fixes, so make round 1
@@ -118,8 +114,8 @@ Compare the answers with the installed table and the project's definition of hig
   keeps each delta small and readable.
 - **Everyone works in their own worktree.** Two agents in one checkout will clobber each other and leak
   edits into `main`.
-- **Out-of-scope ≠ ignore.** A real bug the diff didn't introduce still gets a filed issue before
-  merge — you just don't block *this* PR on it. "Out of scope" is not a way to wave away a regression.
+- **Avoid automatic follow-ups.** Apply issue thresholds to pre-existing defects.
+  Keep polish advisory. Only newly exposed critical defects can block outside the changed code.
 - **Not done until it's pushed.** A finished-but-unpushed branch is stranded work.
 
 ## 9. When *not* to use the full pattern

@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 
+from limits import policy_table, settings, wizard_review
+
 SOURCE = Path(__file__).resolve().parent
 MODELS = {
     "astra": ("OpenAI", "gpt-6.3-astra"),
@@ -81,6 +83,7 @@ def wizard(legacy=False):
                 value = input(f"{label} fallback reviewers in order (comma-separated, Enter for none): ")
                 if value.strip():
                     lines.append(f"{key} = " + json.dumps([name.strip().lower() for name in value.split(",")]))
+        lines.extend(wizard_review(workflow["profile"]))
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -94,7 +97,7 @@ def validate(config):
         "gates": {"test", "integration", "lint"},
         "models": model_keys,
     }
-    unknown = config.keys() - fields.keys() - {"schema", "fallbacks"}
+    unknown = config.keys() - fields.keys() - {"schema", "fallbacks", "review"}
     if unknown:
         raise ValueError(f"unknown settings: {sorted(unknown)}")
     for section, keys in fields.items():
@@ -115,6 +118,8 @@ def validate(config):
         for key in keys:
             if key not in config[section]:
                 raise ValueError(f"missing {section}.{key}")
+    settings(config, "backend")
+    settings(config, "high_stakes")
     models = config["models"]
     for key, _, default, _, reviewer, _ in ROUTES:
         author = models.setdefault(key, default)
@@ -155,7 +160,8 @@ def selected_models(config):
     return names
 
 
-def route(config, work, authors=(), unavailable=(), has_spec=True):
+def route(config, work, authors=(), unavailable=(), has_spec=True, previous_reviewer=None,
+          fixed_axes=()):
     models = config["models"]
     if work + "_reviewer" not in models:
         raise ValueError(f"unknown work type: {work}")
@@ -165,11 +171,22 @@ def route(config, work, authors=(), unavailable=(), has_spec=True):
     excluded = {vendor(author) for author in authors}
     skipped = {}
     primary = models[work + "_reviewer"]
-    for candidate in [primary, *config["fallbacks"].get(work, [])]:
+    review = settings(config, work)
+    choices = [primary, *config["fallbacks"].get(work, [])]
+    eligible = [name for name in choices if vendor(name) not in excluded and name not in unavailable]
+    if previous_reviewer is not None:
+        vendor(previous_reviewer)
+    elif fixed_axes:
+        raise ValueError("use --previous-reviewer for delta reviews")
+    avoid = vendor(previous_reviewer) if previous_reviewer and review["prefer_distinct_reviewers"] else None
+    rotate = avoid and any(vendor(name) != avoid for name in eligible)
+    for candidate in choices:
         if vendor(candidate) in excluded:
             skipped[candidate] = "author vendor"
         elif candidate in unavailable:
             skipped[candidate] = "unavailable"
+        elif rotate and vendor(candidate) == avoid:
+            skipped[candidate] = "previous reviewer vendor"
         else:
             break
     else:
@@ -177,12 +194,14 @@ def route(config, work, authors=(), unavailable=(), has_spec=True):
     profile = config["workflow"]["profile"]
     gated = profile == "strict" or work == "high_stakes"
     axes = ["correctness"]
-    if gated:
+    if previous_reviewer:
+        axes.extend(axis for axis in AXES[1:] if axis in fixed_axes)
+    elif gated:
         axes = AXES
     elif profile == "standard" and work != "mechanical" and has_spec:
         axes.append("spec")
     return {"work": work, "authors": authors, "reviewer": candidate, "skipped": skipped,
-            "axes": axes, "human_approval": gated}
+            "mode": "delta" if previous_reviewer else "full", "axes": axes, "human_approval": review["require_human_approval"], "review": review}
 
 
 def table(models):
@@ -213,13 +232,13 @@ rounds and SHA checks. CI still applies."""
             order = [MODELS[name][1] for name in config["fallbacks"].get(key, [])]
             fallback_lines.append(f"- {label}: " + (" → ".join(order) or "none"))
     fallback_lines.append("""
-If unavailable, use the first eligible reviewer and record every skipped model and reason.
+Apply the reviewer rotation in `agent-workflow/review.md` and record skipped models and reasons.
 Exclude every author vendor. Stop if the list is exhausted. Use `daw route WORK` when available,
 with repeated `--author MODEL` and `--unavailable MODEL` options for additional authors and outages.
 Use model names astra, sol, opus or neon. The work keys are frontend, high_stakes, backend and mechanical.""")
     values = {
         "HIGH_STAKES_DOMAIN": workflow["high_stakes"], "TASK_TRACKER": workflow["tracker"],
-        "PROFILE": profile, "PROFILE_RULES": rules, "ROUTES": table(models),
+        "REVIEW_SETTINGS": policy_table(config), "PROFILE": profile, "PROFILE_RULES": rules, "ROUTES": table(models),
         "PROVIDERS": ", ".join(f"`agent-workflow/providers/{name}.md`" for name in providers),
         "FALLBACKS": "\n".join(fallback_lines),
     }

@@ -21,6 +21,9 @@ Show this table **before writing files**. Offer to accept all defaults or change
 Ask which tools and models are available. Let me choose the orchestrator, Architect, and the Engineer
 and Reviewer independently for each work type. Preserve existing project choices as proposals on
 upgrades. Ask for a profile (lightweight, standard or strict) and ordered fallback reviewers.
+Show ordinary and high-stakes confidence floors, round limits, blocking and issue thresholds,
+risk acceptance and reviewer rotation. Ask me to confirm or adjust the review settings.
+Keep every round after the first delta-only. Escalate unresolved blockers at the cap.
 Save my choices in `.dual-agent.toml`. Run `daw init` or preview existing settings with `daw diff`.
 Use the generated routing table in `agent-workflow/routing.md`.
 
@@ -70,5 +73,5 @@ each Engineer. List any setup still needed and distinguish unavailable checks fr
 Verify the installed files have no unresolved placeholders, broken role references or conflicting
 routes. Walk through one routine and one high-stakes assignment without changing code. Check
 worktree isolation, test-first evidence, fresh report-only reviewers per axis, full then delta
-reviews, fixed-or-filed findings, CI, human approval of the final high-stakes SHA and delivery rules.
+reviews, scored findings and documented dispositions, CI, human approval of the final high-stakes SHA and delivery rules.
 Show the model choices, assumptions, outstanding conflicts and diff, including new files.
