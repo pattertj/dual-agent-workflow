@@ -1,0 +1,23 @@
+schema = 1
+
+[workflow]
+profile = "standard"
+high_stakes = "project file replacement and review enforcement"
+tracker = "GitHub Issues on pattertj/dual-agent-workflow via gh"
+base_branch = "main"
+
+[gates]
+test = "python3 -B -m unittest discover -v"
+lint = "git diff --check"
+
+[models]
+orchestrator = "opus"
+architect = "opus"
+frontend = "opus"
+frontend_reviewer = "astra"
+high_stakes = "astra"
+high_stakes_reviewer = "opus"
+backend = "astra"
+backend_reviewer = "opus"
+mechanical = "astra"
+mechanical_reviewer = "opus"
