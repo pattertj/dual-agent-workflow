@@ -1,0 +1,54 @@
+#### Merge checklist
+
+Run these in order. If any step fails, stop. Don't merge around it. A repo may wrap this checklist in
+its own `/merge` skill, but the checklist is the policy.
+
+1. **Review record posted.** The PR has a `### Code review — round N` comment for every round, each
+   with every axis's report, the adjudication of each finding (fixed / deferred-to-`#N` /
+   false-positive / rejected judgement call) and a `Reviewed-SHA:` trailer.
+   - The rounds must chain without gaps: round 1 is `full` from base, and each later round's range
+     starts at the previous round's `Reviewed-SHA`.
+   - In the last round, every prior finding marked fixed was `verified`.
+2. **No lost findings.** Every deferred finding (MINOR, pre-existing, out-of-scope) has an issue that
+   already exists and is linked from the review comment.
+3. **No SHA drift.** The PR's current head SHA equals the last round's `Reviewed-SHA`. Any commit after
+   that review, including a rebase, needs another delta round. That round is not optional.
+4. **CI green** on that head SHA.
+5. **Human approval on that SHA**, when required by the project profile.
+6. **Squash-merge.** `Closes #N` closes the issue. If the PR ships only part of the issue, the
+   follow-up issue must already exist (see the operational rules below).
+7. **Clean up.** Tear down any companion broker (see `agent-workflow/providers/codex.md`), then remove the
+   worktree, delete the branch, and fast-forward the local `main`.
+
+## Landing the Plane (Session Completion)
+
+**When ending a work session, work is NOT complete until `git push` succeeds.**
+
+1. **File issues for remaining work** — before you declare done.
+2. **Run quality gates** (if code changed) — tests, linters, builds.
+3. **Update issue status** — close finished work, update in-progress items.
+4. **Sync and push** — rebase onto the base branch first; a branch behind `origin/main` has not been
+   verified against what it will merge into:
+   ```bash
+   git pull --rebase
+   git push
+   git status  # MUST show "up to date with origin"
+   ```
+5. **Clean up** — collect or cancel any Codex jobs this session started, tear down each worktree's
+   Codex broker, then remove the worktree once merged and prune remote branches, so no Codex process
+   outlives the session (see `agent-workflow/providers/codex.md`).
+6. **Verify** — all changes committed AND pushed.
+7. **Hand off** — provide context for the next session.
+
+**Critical rules:** NEVER stop before pushing. NEVER say "ready to push when you are" — YOU push. If
+push fails, resolve and retry until it succeeds. Never push to a protected or shared branch unless the
+workflow explicitly authorizes it.
+
+## Operational rules learned the hard way
+
+- Merging PRs sequentially moves `origin/main` — every in-flight engineer must rebase before its next
+  push.
+- Concurrent agents sharing a test database must use unique fixture IDs and per-ID cleanup, never
+  `TRUNCATE`.
+- A PR that defers part of its issue's scope must file the follow-up issue BEFORE merge (a `Closes #N`
+  on a partially-shipped issue silently orphans the rest).

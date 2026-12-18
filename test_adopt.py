@@ -37,6 +37,7 @@ class AdoptionTests(unittest.TestCase):
         self.assertNotIn("- Integration:", policy)
         self.assertIn("Full suite: `make test`", policy)
         self.assertIn("Lint: `make lint`", policy)
+        policy = (self.root / "agent-workflow/routing.md").read_text()
         self.assertIn("| Frontend | `claude-opus-5-5[1m]` | `xhigh` | `gpt-6.3-astra`", policy)
         for work in ("High-stakes backend", "Routine backend", "Mechanical"):
             self.assertIn(f"| {work} | `gpt-6.3-astra`", policy)
@@ -50,17 +51,20 @@ class AdoptionTests(unittest.TestCase):
                   "sol", "neon", "astra", "neon"]
         self.wizard(models, integration="make integration")
         policy = self.policy.read_text()
+        self.assertIn("Integration: `make integration`", policy)
+        policy = (self.root / "agent-workflow/routing.md").read_text()
         self.assertIn("| Orchestration | `gemini-4-neon`", policy)
         self.assertIn("| Planning | `gpt-6.3-astra`", policy)
+        policy = (self.root / "agent-workflow/routing.md").read_text()
         self.assertIn("| Frontend | `gemini-4-neon` | `xhigh` | `gpt-6.3-astra`", policy)
         self.assertIn("| Routine backend | `gpt-6.2-sol` | `high` | `gemini-4-neon`", policy)
-        self.assertIn("Integration: `make integration`", policy)
         self.assertFalse((self.root / ".claude").exists())
 
     def test_same_provider_rejected_even_across_models(self):
         output = self.wizard(["", "", "astra", "sol", "neon"] + [""] * 6)
         self.assertIn("different vendor", output)
-        self.assertIn("| Frontend | `gpt-6.3-astra` | `xhigh` | `gemini-4-neon`", self.policy.read_text())
+        policy = (self.root / "agent-workflow/routing.md").read_text()
+        self.assertIn("| Frontend | `gpt-6.3-astra` | `xhigh` | `gemini-4-neon`", (self.root / "agent-workflow/routing.md").read_text())
 
     def test_decline_and_conflicts_leave_project_intact(self):
         self.wizard(confirm="")

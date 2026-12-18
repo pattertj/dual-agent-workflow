@@ -12,14 +12,18 @@ import tempfile
 import tomllib
 
 from diagnostics import doctor
-from policy import ROLES, render, table, validate, wizard
+from policy import PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
     f"{folder}/{role}.md" for folder in ("agent-roles", ".claude/agents") for role in ROLES
 }
+
+
+MANAGED.update(f"agent-workflow/{name}.md" for name in ("routing", "review", "merge"))
+MANAGED.update(f"agent-workflow/providers/{name}.md" for name in PROVIDERS.values())
 
 
 def read(root, name):
@@ -118,24 +122,31 @@ def plan(root, files, installed, show_diff):
 
 
 def run(args):
-    root = args.target.resolve(strict=True)
+    if args.command == "route":
+        root = Path.cwd()
+    else:
+        root = Path(args.target or ".").resolve(strict=True)
     if not root.is_dir():
         raise ValueError("choose the target project's worktree root")
     original = read(root, CONFIG)
     if original is None and (args.command != "init" or args.yes):
         raise ValueError(f"missing {CONFIG}. Run daw init interactively.")
-    raw = wizard() if original is None else original
+    raw = wizard(args.legacy) if original is None else original
     config = tomllib.loads(raw.decode())
     validate(config)
+    if args.command == "route":
+        result = route(config, args.target or "", args.author, args.unavailable, not args.no_spec)
+        print(json.dumps(result, indent=2))
+        return 0
     models = config["models"]
     if args.command == "init":
         print("| Work | Model | Effort | Reviewer | Review effort |")
         print(table(models))
-    if "opus" in models.values():
+    if "opus" in selected_models(config):
         pointer = read(root, "CLAUDE.md")
         if pointer is not None and not re.search(rb"^@AGENTS\.md\s*$", pointer, re.MULTILINE):
             raise ValueError("conflict: CLAUDE.md needs a standalone @AGENTS.md import")
-    if "neon" in models.values() and (root / "GEMINI.md").exists():
+    if "neon" in selected_models(config) and (root / "GEMINI.md").exists():
         print("review    GEMINI.md also applies in Antigravity")
     previous = read(root, LOCK)
     installed = load_state(previous)
@@ -172,8 +183,12 @@ def run(args):
 def main(argv=None, *, legacy=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["init", "diff", "update", "doctor"])
-    parser.add_argument("target", type=Path, nargs="?", default=Path.cwd())
+    parser.add_argument("command", choices=["init", "diff", "update", "doctor", "route"])
+    parser.set_defaults(legacy=legacy)
+    parser.add_argument("target", nargs="?", help="project directory, or work type for route")
+    parser.add_argument("--author", action="append", default=[])
+    parser.add_argument("--unavailable", action="append", default=[])
+    parser.add_argument("--no-spec", action="store_true")
     parser.add_argument("--yes", action="store_true", help="apply a saved configuration without prompting")
     try:
         sys.exit(run(parser.parse_args(argv)))

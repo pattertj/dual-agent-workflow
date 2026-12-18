@@ -48,7 +48,7 @@ def choose(label, default, author=None):
         print("Choose a listed model. Reviewers must come from a different vendor.")
 
 
-def wizard():
+def wizard(legacy=False):
     workflow = {
         "high_stakes": ask("High-stakes backend area"),
         "tracker": ask("Issue tracker and access method"),
@@ -59,6 +59,9 @@ def wizard():
     if integration.lower() != "none":
         gates["integration"] = integration
     gates["lint"] = ask("Lint command")
+    if not legacy:
+        workflow["base_branch"] = input("Base branch [main]: ").strip() or "main"
+        workflow["profile"] = input("Profile (lightweight/standard/strict) [standard]: ").strip() or "standard"
     print("Choose models by name. Press Enter to accept each default.")
     for name, (provider, model) in MODELS.items():
         print(f"  {name:6} {provider} {model}")
@@ -71,6 +74,13 @@ def wizard():
     for name, settings in (("workflow", workflow), ("gates", gates), ("models", models)):
         lines.extend(["", f"[{name}]"])
         lines.extend(f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in settings.items())
+    if not legacy:
+        lines.extend(["", "[fallbacks]"])
+        for key, label, _, _, reviewer, _ in ROUTES:
+            if reviewer:
+                value = input(f"{label} fallback reviewers in order (comma-separated, Enter for none): ")
+                if value.strip():
+                    lines.append(f"{key} = " + json.dumps([name.strip().lower() for name in value.split(",")]))
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -80,11 +90,11 @@ def validate(config):
     model_keys = {key for key, *_ in ROUTES}
     model_keys.update(key + "_reviewer" for key, _, _, _, reviewer, _ in ROUTES if reviewer)
     fields = {
-        "workflow": {"high_stakes", "tracker", "base_branch"},
+        "workflow": {"high_stakes", "tracker", "base_branch", "profile"},
         "gates": {"test", "integration", "lint"},
         "models": model_keys,
     }
-    unknown = config.keys() - fields.keys() - {"schema"}
+    unknown = config.keys() - fields.keys() - {"schema", "fallbacks"}
     if unknown:
         raise ValueError(f"unknown settings: {sorted(unknown)}")
     for section, keys in fields.items():
@@ -97,6 +107,8 @@ def validate(config):
                 raise ValueError(f"expected single-line text for {section}.{key}")
     workflow = config["workflow"]
     workflow.setdefault("base_branch", "main")
+    if workflow.setdefault("profile", "standard") not in PROFILES:
+        raise ValueError("unknown workflow profile")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", workflow["base_branch"]):
         raise ValueError("invalid base_branch")
     for section, keys in (("workflow", ("high_stakes", "tracker")), ("gates", ("test", "lint"))):
@@ -113,6 +125,67 @@ def validate(config):
                 raise ValueError(f"{key} reviewer must use a different vendor")
 
 
+    fallbacks = config.setdefault("fallbacks", {})
+    if not isinstance(fallbacks, dict):
+        raise ValueError("expected [fallbacks] table")
+    for key, choices in fallbacks.items():
+        if key + "_reviewer" not in models or not isinstance(choices, list):
+            raise ValueError(f"invalid reviewer list for {key}")
+        seen = {models[key + "_reviewer"]}
+        for choice in choices:
+            if not isinstance(choice, str) or vendor(choice) == vendor(models[key]):
+                raise ValueError(f"{key} fallback must use a different vendor")
+            if choice in seen:
+                raise ValueError(f"duplicate reviewer for {key}")
+            seen.add(choice)
+
+
+PROFILES = {
+    "lightweight": "Use correctness for ordinary work. The Architect is optional for ordinary work.",
+    "standard": "Use correctness and spec for ordinary work with a spec or issue, otherwise correctness.",
+    "strict": "Use all three axes and human approval on the final SHA for every change. Plan all features.",
+}
+PROVIDERS = {"Anthropic": "claude", "OpenAI": "codex", "Google": "antigravity"}
+AXES = ["correctness", "spec", "standards"]
+
+
+def selected_models(config):
+    names = set(config["models"].values())
+    for choices in config["fallbacks"].values():
+        names.update(choices)
+    return names
+
+
+def route(config, work, authors=(), unavailable=(), has_spec=True):
+    models = config["models"]
+    if work + "_reviewer" not in models:
+        raise ValueError(f"unknown work type: {work}")
+    for name in unavailable:
+        vendor(name)
+    authors = sorted(set(authors) | {models[work]})
+    excluded = {vendor(author) for author in authors}
+    skipped = {}
+    primary = models[work + "_reviewer"]
+    for candidate in [primary, *config["fallbacks"].get(work, [])]:
+        if vendor(candidate) in excluded:
+            skipped[candidate] = "author vendor"
+        elif candidate in unavailable:
+            skipped[candidate] = "unavailable"
+        else:
+            break
+    else:
+        raise ValueError("no independent reviewer available. Stop and select a different vendor.")
+    profile = config["workflow"]["profile"]
+    gated = profile == "strict" or work == "high_stakes"
+    axes = ["correctness"]
+    if gated:
+        axes = AXES
+    elif profile == "standard" and work != "mechanical" and has_spec:
+        axes.append("spec")
+    return {"work": work, "authors": authors, "reviewer": candidate, "skipped": skipped,
+            "axes": axes, "human_approval": gated}
+
+
 def table(models):
     rows = []
     for key, label, _, effort, reviewer, review_effort in ROUTES:
@@ -127,27 +200,47 @@ def table(models):
 
 def render(config):
     workflow, gates, models = config["workflow"], config["gates"], config["models"]
-    text = (SOURCE / "AGENTS.template.md").read_text(encoding="utf-8")
-    start = text.index("| Orchestration |")
-    end = text.index("\n\n", start)
-    text = text[:start] + table(models) + text[end:]
-    branch = workflow["base_branch"]
-    text = text.replace("origin/main", "origin/" + branch).replace("`main`", f"`{branch}`")
-    if "integration" not in gates:
-        text = text.replace("- Integration: `{{INTEGRATION_CMD}}`\n", "")
-    values = {"HIGH_STAKES_DOMAIN": workflow["high_stakes"], "TASK_TRACKER": workflow["tracker"]}
+    names = selected_models(config)
+    providers = sorted({PROVIDERS[vendor(name)] for name in names})
+    profile = workflow["profile"]
+    rules = f"**{profile}**. " + PROFILES[profile] + """
+High-stakes work always requires an Architect, all three axes and final-SHA human approval.
+For other work outside strict mode, use correctness for mechanical changes. Skip reviews for
+zero-logic boilerplate, docs and comments. Record the exemption in the PR in place of review
+rounds and SHA checks. CI still applies."""
+    fallback_lines = ["**Reviewer fallback order** after the primary reviewer:"]
+    for key, label, _, _, reviewer, _ in ROUTES:
+        if reviewer:
+            order = [MODELS[name][1] for name in config["fallbacks"].get(key, [])]
+            fallback_lines.append(f"- {label}: " + (" → ".join(order) or "none"))
+    fallback_lines.append("""
+If unavailable, use the first eligible reviewer and record every skipped model and reason.
+Exclude every author vendor. Stop if the list is exhausted. Use `daw route WORK` when available,
+with repeated `--author MODEL` and `--unavailable MODEL` options for additional authors and outages.
+Use model names astra, sol, opus or neon. The work keys are frontend, high_stakes, backend and mechanical.""")
+    values = {
+        "HIGH_STAKES_DOMAIN": workflow["high_stakes"], "TASK_TRACKER": workflow["tracker"],
+        "PROFILE": profile, "PROFILE_RULES": rules, "ROUTES": table(models),
+        "PROVIDERS": ", ".join(f"`agent-workflow/providers/{name}.md`" for name in providers),
+        "FALLBACKS": "\n".join(fallback_lines),
+    }
     values.update({name.upper() + "_CMD": command for name, command in gates.items()})
-    for key, value in values.items():
-        text = text.replace("{{" + key + "}}", value)
-    if "{{" in text:
-        raise ValueError("unresolved placeholder in policy")
-    folders = ["agent-roles"]
-    if "opus" in models.values():
-        folders.append(".claude/agents")
+    branch = workflow["base_branch"]
+    paths = [f"agent-roles/{role}.md" for role in ROLES]
+    if "opus" in names:
+        paths.extend(f".claude/agents/{role}.md" for role in ROLES)
+    paths.extend(f"agent-workflow/{name}.md" for name in ("routing", "review", "merge"))
+    paths.extend(f"agent-workflow/providers/{name}.md" for name in providers)
     files = {}
-    for folder in folders:
-        for role in ROLES:
-            name = f"{folder}/{role}.md"
-            files[name] = (SOURCE / "templates" / name).read_bytes()
-    files["AGENTS.md"] = text.encode()
+    for name in [*paths, "AGENTS.md"]:
+        path = SOURCE / "AGENTS.template.md" if name == "AGENTS.md" else SOURCE / "templates" / name
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("origin/main", "origin/" + branch).replace("`main`", f"`{branch}`")
+        if "integration" not in gates:
+            text = text.replace("- Integration: `{{INTEGRATION_CMD}}`\n", "")
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", value)
+        if "{{" in text:
+            raise ValueError(f"unresolved placeholder in {name}")
+        files[name] = text.encode()
     return files
