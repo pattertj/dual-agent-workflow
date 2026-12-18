@@ -28,6 +28,7 @@ Each prompt fetches the latest stable release and leaves the changes for your re
    Enter `none` for integration if the project has no separate integration suite.
 4. Choose the orchestrator, planner, and each Engineer and Reviewer. Press Enter to accept any
    default. The wizard excludes the Engineer's vendor from the reviewer choices.
+   Confirm the profile, fallback order and review settings. Press Enter to keep the profile limits.
 5. Review the table and file list. Answer `y` to create missing files. The wizard runs no project
    commands. It skips identical files and stops before writing if a destination conflicts.
 6. Verify the selected tools below. Review the new files with `git status --short` and inspect
@@ -144,6 +145,66 @@ additional author, `--unavailable MODEL` for each outage and `--no-spec` when ap
 A route fails if all choices conflict or are unavailable. Record the output with the review.
 The command selects a reviewer. The orchestrator performs the dispatch.
 
+## Review thresholds and limits
+
+**Only round 1 covers the full PR. Every later round checks the delta from the last reviewed
+commit**, including strict and high-stakes work. Each new reviewer verifies prior fixes and
+checks regressions from the delta. Newly exposed critical defects can block. An unchanged
+minor issue cannot restart review.
+
+| Profile | Major confidence floor | Minimum rounds | Maximum rounds |
+|---|---:|---:|---:|
+| Lightweight | 90 | 1 | 2 |
+| Standard | 85 | 1 | 3 |
+| Strict | 80 | 2 | 4 |
+| High-stakes override | 80 | 2 | 5 |
+
+Give every finding an integer score from 0 to 100 with evidence. A score of 95–100 means
+confirmed or reproducible, 85–94 strong evidence, 70–84 partial evidence and below 70 speculation.
+Verify low-confidence security, data-loss and financial risks before dismissal.
+
+- **Blocker** threshold is the lower of 80 and the profile floor. **Major** uses the floor.
+  In-scope defects at the threshold require a verified fix, documented counterevidence or an
+  approved disposition. Below-threshold observations are advisory.
+- **Minor** never blocks. Its filing threshold is the higher of 95 and the floor. Filing also
+  requires explicit opt-in and final-SHA human approval. **Nits** never block or generate issues.
+- Prefer a different eligible reviewer vendor in strict and high-stakes rounds. Pass
+  `--previous-reviewer opus` to `daw route` when Opus reviewed the last round. With one eligible
+  vendor, start a fresh session. Repeat `--fixed-axis spec` or `--fixed-axis standards` for axes
+  with pending fixes. Correctness always runs. If the minimum requires a round on an unchanged head, confirm
+  the empty delta without a new commit or a second full pass.
+- At the limit, escalate any unresolved blockers, pending fixes or unreviewed changes to a human.
+  A limit never authorizes a merge. A human can revise the budget and resume the delta chain.
+
+Optional settings in `.dual-agent.toml` override the defaults. The wizard offers both sections.
+See [configuration inheritance](COMPATIBILITY.md#review-settings) for the high-stakes rules.
+
+```toml
+[review]
+confidence_floor = 85
+minimum_rounds = 1
+maximum_rounds = 3
+minimum_blocking_severity = "major"
+minimum_issue_severity = "major"
+file_minor_findings = false
+allow_risk_acceptance = true
+
+[review.high_stakes]
+confidence_floor = 80
+minimum_rounds = 2
+maximum_rounds = 5
+prefer_distinct_reviewers = true
+require_human_approval = true
+```
+
+## Measure review outcomes
+
+Save the final JSON record for each PR in one directory per project. Run `daw metrics DIRECTORY`
+for findings per PR, dismissal rate (0–1), rounds per PR and unique linked and created issues.
+Mark a new issue with `issue_created: true`. Use `--github` in the project to count linked issues
+currently closed, or pass repeated `--closed-issue NUMBER` flags for local data. Without closure
+data the count is unknown. The optional GitHub check includes a per-PR summary.
+
 ## Verify a pull request
 
 This repository uses its [reference settings](.dual-agent.toml) in CI to install and compare a
@@ -159,8 +220,14 @@ and pass `--approved-sha SHA` for a human approval. Use the real PR head for `--
 2. Post a PR comment from a repository owner, member or collaborator. Include the complete
    [JSON record](examples/review.json) inside a fenced code block labelled `daw-review`.
    Include all author aliases, each round's review model and axes, and unique finding IDs.
-   Use `fixed` with verification in the next round, `deferred` with an issue number,
-   or `false-positive` / `rejected` with a reason. For a fallback, include the round's
+   Include `severity`, `confidence`, `evidence` and `scope` (introduced, exposed or pre-existing).
+   Use `risk` (security, data_loss or financial) and `verification` for sensitive findings.
+   Use `fixed` with the ID in the next round's `verified` or `unverified` list. Carry incomplete
+   fixes forward until verified. Use `deferred` with an issue number, `accepted` for documented
+   risk or `dismissed` for a rejected claim. Give a `reason` for each of these three decisions.
+   Blocking dismissals need `counterevidence`. Blocking deferrals and acceptances require human
+   approval. For a minimum-round empty delta use `empty_delta: true`, identical SHAs, correctness,
+   no pending fixes and empty findings. For a fallback, include the round's
    `unavailable` aliases and the `skipped` object from `daw route`. For ordinary work
    without a spec, set `has_spec` to false.
 3. Re-run the check after posting or editing the comment. PR updates and review submissions
@@ -192,10 +259,12 @@ See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pi
 3. **Every writing agent works in its own git worktree**; the shared main checkout stays read-only.
 4. **Reviewers report findings only; they never edit.** The engineer applies fixes; re-review runs on
    the final diff.
-5. **Reviewers report everything, on separate axes** (correctness / spec / standards), with no
-   confidence floor or word cap, and classify severity afterwards. Filtering is the orchestrator's job.
-6. **The review loop exits when every finding is fixed-or-filed**, not when the verdict says "approve."
-7. **Human approval on the final SHA is required for high-stakes work and every strict-profile change.**
+5. **Reviewers score evidence on separate axes.** The orchestrator applies the confidence
+   and severity thresholds and verifies sensitive risks.
+6. **Resolve every finding** through a verified fix, a justified deferral, explicit risk
+   acceptance or dismissal. Escalate unresolved work at the round limit.
+7. **Human approval on the final SHA** applies to high-stakes work, strict changes and
+   dispositions or project settings that require it.
 8. **Work isn't done until `git push` succeeds.**
 
 ## Status

@@ -28,6 +28,10 @@ Install the latest stable release of dual-agent-workflow in this project.
    Recommend a profile and offer lightweight, standard and strict. Ask for ordered
    fallback reviewers. Require a different vendor from every author. Wait for my choices.
 
+   Show the ordinary and high-stakes review defaults. Ask which confidence floors,
+   minimum and maximum rounds, filing, acceptance and reviewer rotation rules to use.
+   Keep all reviews after round 1 delta-only. Escalate unresolved work at the cap.
+
 5. Run daw init in the target worktree with my answers. If project files conflict,
    generate into an empty directory and follow SETUP_PROMPT.md for a guided merge.
    Show me the conflict resolution plan before merging. Preserve local policy,

@@ -126,3 +126,55 @@ class Project(unittest.TestCase):
         (self.root / "agy").write_text("#!/bin/sh\necho 'Gemini 4 Neon'\n")
         result = self.daw("doctor", PATH=str(self.root))
         self.assertIn("OK   gemini-4-neon", result)
+
+    def test_review_defaults_and_overrides(self):
+        import json
+        for profile, defaults in (("lightweight", (90, 1, 2)), ("standard", (85, 1, 3)), ("strict", (80, 2, 4))):
+            self.config.write_text(CONFIG.replace("[workflow]", f'[workflow]\nprofile = "{profile}"'))
+            for work, expected in (("backend", defaults), ("high_stakes", (80, 2, 5))):
+                review = json.loads(self.daw("route", work))["review"]
+                self.assertEqual((review["confidence_floor"], review["minimum_rounds"],
+                                  review["maximum_rounds"]), expected)
+        self.config.write_text(CONFIG + """
+[review]
+confidence_floor = 91
+allow_risk_acceptance = false
+[review.high_stakes]
+maximum_rounds = 4
+[fallbacks]
+high_stakes = ["neon"]
+""")
+        high = json.loads(self.daw("route", "high_stakes", "--previous-reviewer", "opus"))
+        self.assertEqual(high["reviewer"], "neon")
+        self.assertEqual(high["mode"], "delta")
+        self.assertEqual(high["axes"], ["correctness"])
+        delta = json.loads(self.daw("route", "high_stakes", "--previous-reviewer", "opus",
+                                    "--fixed-axis", "standards"))
+        self.assertEqual(delta["axes"], ["correctness", "standards"])
+        self.assertFalse(high["review"]["allow_risk_acceptance"])
+        self.assertEqual(high["review"]["maximum_rounds"], 4)
+        self.assertEqual(json.loads(self.daw("route", "backend"))["review"]["confidence_floor"], 91)
+        for option in ("confidence_floor = 101", "maximum_rounds = false", "minimum_rounds = 4",
+                       'minimum_blocking_severity = "nit"', "high_stakes.require_human_approval = false"):
+            self.config.write_text(CONFIG + "\n[review]\n" + option)
+            self.daw("route", "backend", expected=2)
+
+    def test_wizard_saves_custom_rounds_and_thresholds(self):
+        import tomllib
+        self.config.unlink()
+        answers = ["payments", "GitHub", "make test", "none", "make lint", "", ""]
+        answers.extend([""] * 14)  # ten model selections and four fallback lists
+        answers += ["y", "89", "2", "4", "", "", "", "false", "", ""]
+        answers += ["80", "2", "6", "", "", "", "", "", "", "y"]
+        result = subprocess.run(
+            [sys.executable, "-B", SOURCE / "daw", "init"], cwd=self.root, text=True,
+            input="\n".join(answers) + "\n", capture_output=True, env={**os.environ, "PATH": ""},
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        values = tomllib.loads(self.config.read_text())["review"]
+        self.assertEqual(values["confidence_floor"], 89)
+        self.assertFalse(values["allow_risk_acceptance"])
+        self.assertEqual(values["high_stakes"]["maximum_rounds"], 6)
+        policy = (self.root / "agent-workflow/review.md").read_text()
+        self.assertIn("| maximum_rounds | 4 | 6 |", policy)
+        self.assertIn("| major threshold | 89 | 80 |", policy)

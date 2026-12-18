@@ -5,16 +5,17 @@ its own `/merge` skill, but the checklist is the policy.
 
 1. **Review record posted.** The PR has a `### Code review — round N` comment for every round, each
    with every axis's report, the adjudication of each finding (fixed / deferred-to-`#N` /
-   false-positive / rejected judgement call) and a `Reviewed-SHA:` trailer.
+   accepted / dismissed) and a `Reviewed-SHA:` trailer.
    - The rounds must chain without gaps: round 1 is `full` from base, and each later round's range
      starts at the previous round's `Reviewed-SHA`.
-   - In the last round, every prior finding marked fixed was `verified`.
+   - Meet the minimum rounds and escalate unresolved work at the maximum. Apply the
+     scoring and disposition rules in `agent-workflow/review.md`. Verify every fix.
 2. **No lost findings.** Every deferred finding (MINOR, pre-existing, out-of-scope) has an issue that
    already exists and is linked from the review comment.
 3. **No SHA drift.** The PR's current head SHA equals the last round's `Reviewed-SHA`. Any commit after
    that review, including a rebase, needs another delta round. That round is not optional.
 4. **CI green** on that head SHA.
-5. **Human approval on that SHA**, when required by the project profile.
+5. **Human approval on that SHA**, when required by profile, risk or disposition.
 6. **Squash-merge.** `Closes #N` closes the issue. If the PR ships only part of the issue, the
    follow-up issue must already exist (see the operational rules below).
 7. **Clean up.** Tear down any companion broker (see `agent-workflow/providers/codex.md`), then remove the
@@ -24,7 +25,7 @@ its own `/merge` skill, but the checklist is the policy.
 
 **When ending a work session, work is NOT complete until `git push` succeeds.**
 
-1. **File issues for remaining work** — before you declare done.
+1. **File approved deferrals** under the project review thresholds before merge.
 2. **Run quality gates** (if code changed) — tests, linters, builds.
 3. **Update issue status** — close finished work, update in-progress items.
 4. **Sync and push** — rebase onto the base branch first; a branch behind `origin/main` has not been

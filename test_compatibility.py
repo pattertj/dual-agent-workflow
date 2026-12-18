@@ -1,4 +1,4 @@
-"""Exercise releases from local Git history. CI fetches the four pinned commits."""
+"""Exercise releases from local Git history. CI fetches the pinned commits."""
 
 import json
 import os
@@ -13,6 +13,7 @@ from policy import MODELS, PROFILES, ROUTES, validate
 
 SOURCE = Path(__file__).resolve().parent
 RELEASES = {
+    "1.0.0": "bc938450ff1b8c8e7bb86410136e91335f1811ae",
     "0.4.0": "5768df15041d179b631082be95f6e18c673bf3d5",
     "0.5.0": "e64e17a9a3bb11381f3003a515657d7330bc840d",
     "0.6.0": "b0742a0bd377ce7a74149cf5e2c8d36c7ff67214",

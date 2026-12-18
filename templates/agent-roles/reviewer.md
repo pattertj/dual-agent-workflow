@@ -23,7 +23,7 @@ MIT License, Copyright (c) 2026 Matt Pocock. -->
   - `full`: the **base** (usually `origin/main`).
   - `delta`: the **previous Reviewed-SHA**, the last SHA a review round covered.
 - **Prior findings** (`delta` only): the previous round's adjudicated findings for your axis, each
-  marked fixed, deferred or rejected.
+  marked fixed, deferred, accepted or dismissed.
 - **Spec** (spec axis): the Architect design doc and/or the issue. The PR body may also justify
   deviations from the design.
 
@@ -43,7 +43,8 @@ Before reviewing anything:
       `git range-diff <base>..<prev> <base>..HEAD`, which shows how each of the PR's own commits
       changed, without the upstream commits the rebase brought in. Conflict resolutions show up there,
       and they are in scope.
-- If the range is empty, stop and say so.
+- If HEAD equals the last reviewed SHA, confirm an empty delta only as specified in
+  `agent-workflow/review.md`. Never review the full PR again. Stop on any other empty range.
 
 Review **only the pinned range**. Read any surrounding code you need, including the rest of the PR.
 A hunk is only as correct as the callers and callees it interacts with. But in `delta` mode, report
@@ -52,8 +53,8 @@ only findings the delta **introduces or exposes**:
 - breakage the new code causes in code it didn't touch;
 - fixes that don't actually fix their finding.
 
-Code from earlier rounds was already reviewed. Don't re-review it. If you happen to see a serious
-defect there, report it once, labelled `outside delta`.
+Only critical defects newly exposed by the delta can block outside its changed lines.
+Report regressions caused by changed code as introduced, even when a caller shows the failure.
 
 ### Delta mode: check the prior findings first
 
@@ -149,21 +150,21 @@ Each smell below reads *what it is* → *how to fix*:
 Refactoring belongs here, in review, not in the Engineer's red → green loop. This axis is where
 refactor findings come from.
 
-## 3. Report everything, then classify
+## 3. Classify impact and confidence
 
-- **Discovery is not gated on confidence.** Report every finding you have evidence for, including
-  ones you are unsure of. Say how sure you are. Suppressing a real finding for not clearing a
-  confidence bar is the failure this workflow is built to prevent.
-- **No word or count cap.** Be concise per finding, but don't drop findings to stay short.
-- **Report pre-existing and out-of-scope defects too**, and label them as such. Whether they block
-  this PR is the orchestrator's call, not yours.
-- **Classify severity in a separate pass after discovery**:
-  - **BLOCKER**: wrong behaviour, data loss, a security hole, or a regression the diff introduces.
-  - **MAJOR**: likely-wrong behaviour in a realistic case, a missing required behaviour, or a test
-    that doesn't pin what it claims.
-  - **MINOR**: nits, smells, naming, and low-risk improvements.
-- Stay on your axis. Don't rerank against other axes: the axes are reviewed separately so that one
-  can't mask the other.
+Stay on the assigned axis. Separate impact from confidence that the claim is correct.
+
+- BLOCKER: critical failure, security vulnerability, data loss or severe regression.
+- MAJOR: realistic functional defect, missing requirement or ineffective critical test.
+- MINOR: low-impact improvement or a documented code smell.
+- NIT: cosmetic preference. Omit routine nits.
+
+Give each finding an integer score from 0 to 100 with a concrete failure condition and evidence.
+95–100 means confirmed or reproducible, 85–94 strong evidence, 70–84 incomplete evidence.
+Discard speculation below 70 unless it involves security, data loss or financial risk. Flag
+those risks for targeted verification even at low confidence. Use the project's thresholds
+in `agent-workflow/review.md`. Report advisory items separately. The orchestrator decides
+the disposition. Never open an issue or require another round for polish.
 
 ## 4. Output format
 
@@ -177,14 +178,14 @@ Spec: <path / issue, or "n/a">   Standards sources: <files, or "n/a">
 1. <prior finding, one line> — verified | not fixed | partially fixed: <evidence>
 
 ### Findings
-1. [BLOCKER|MAJOR|MINOR] [introduced|pre-existing|outside delta] <file>:<line> — <one-line claim>
+1. [BLOCKER|MAJOR|MINOR|NIT] [introduced|exposed|pre-existing] <file>:<line> — <one-line claim>
    Evidence: <the hunk, the spec line or the standard quoted; how it fails, with concrete input/state>
-   Confidence: <high|medium|low>
+   Confidence: <integer 0–100>   Risk: <ordinary|security|data_loss|financial>
    Suggested fix: <one or two lines; describe, don't write the patch>
 2. ...
 
 ### Summary
-<N> findings (<b> BLOCKER, <m> MAJOR, <n> MINOR). Worst: <one line, or "none">.
+<N> findings (<b> BLOCKER, <m> MAJOR, <n> MINOR, <t> NIT). Worst: <one line, or "none">.
 
 Reviewed-SHA: <HEAD SHA>
 Reviewer: <model> (<axis>)

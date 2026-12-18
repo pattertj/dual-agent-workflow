@@ -28,6 +28,10 @@ Upgrade this project's dual-agent-workflow installation to the latest stable rel
    lightweight, standard and strict. Confirm the ordered fallback reviewers.
    Require a different vendor from every author. Wait for my choices before edits.
 
+   Show the ordinary and high-stakes review defaults. Ask which confidence floors,
+   minimum and maximum rounds, filing, acceptance and reviewer rotation rules to use.
+   Keep all reviews after round 1 delta-only. Escalate unresolved work at the cap.
+
 4. Follow the migration path in COMPATIBILITY.md. For a v0.4.0 wizard installation,
    first fetch the v0.5.0 tag separately and run its daw init with the original
    answers to adopt matching files. For older or customized installations, generate

@@ -24,6 +24,25 @@ New optional keys may require a newer CLI. Unknown keys, unsupported schemas and
 newer releases fail before installation. Model aliases are stable settings. Model IDs and
 generated instructions can change across releases. Review the diff before upgrading.
 
+## Review settings
+
+Version 1.1 adds optional `[review]` and `[review.high_stakes]` tables to schema 1.
+Existing projects get the [profile defaults](README.md#review-thresholds-and-limits) on update.
+The high-stakes table inherits blocking and filing severities, minor filing and risk acceptance
+from the ordinary table. Its score floor, round limits, rotation and approval use independent
+defaults. Explicit high-stakes settings override the inherited values.
+
+Use integers from 0 to 100 for confidence. Set positive round counts with the minimum at
+most the maximum. Use `major` or `blocker` for the severity options. Minor filing has its own
+opt-in and approval check. Strict and high-stakes changes always require final-SHA approval.
+Use `daw route backend` and `daw route high_stakes` to inspect the effective settings.
+
+The optional verifier now checks numeric confidence and evidence. Finish in-flight reviews
+with their pinned verifier or rescore their findings before switching to the v1.1 workflow.
+Retain the existing SHA chain and add the fields shown in [the example](examples/review.json).
+Historical records remain readable by `daw metrics`. It counts legacy false positives and
+rejections as dismissals. Only explicitly marked new issues count as created.
+
 ## Upgrade procedure
 
 1. Start on a clean project branch. Keep a copy of any untracked project instructions.

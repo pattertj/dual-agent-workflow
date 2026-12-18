@@ -1,78 +1,63 @@
 # Review procedure
 
-Use the required axes from `agent-workflow/routing.md`.
+Read `agent-workflow/routing.md` for the work type and required axes. Use these project settings.
 
-#### Review axes
+{{REVIEW_SETTINGS}}
 
-Each review round is split into separate **axes**, each run by its own fresh reviewer in parallel, so
-that one axis can't mask another. Code that follows every standard can still implement the wrong
-thing, and vice versa:
+## Scope and rounds
 
-- **correctness**: bugs, regressions, security, resource handling, test quality.
-- **spec**: missing or partial requirements, scope creep, wrong implementations, unjustified
-  deviations from the design doc. Quote the spec line for each finding.
-- **standards**: documented repo standards plus a fixed code-smell baseline, which are always
-  MINOR judgement calls.
+1. Start a fresh reviewer per required axis in parallel. Separate correctness, spec and
+   standards. Use an eligible vendor independent of every author. When distinct reviewers
+   are preferred, pass `--previous-reviewer MODEL` to `daw route` on later rounds. Prefer
+   the first available configured vendor different from the last reviewer. If only one
+   independent vendor is available, start a new session with that vendor.
+2. Review the **full PR only in round 1**. Every subsequent round is **delta only** from
+   the last Reviewed-SHA, including strict and high-stakes reviews. After a rewrite use
+   the range-diff in `agent-roles/reviewer.md`. Check CI on the new head.
+3. Verify prior fixes first. Run correctness plus every axis with pending fixes.
+   Pass `--fixed-axis AXIS` for each such axis when routing a delta. Only
+   unresolved fixes, defects introduced by the delta (including regressions in callers)
+   and critical defects it newly exposes can block. Leave unchanged code outside the
+   delta. Never reopen a round for an unchanged minor issue.
+4. Meet the minimum rounds. If the head is unchanged and no fixes await verification,
+   a fresh reviewer confirms the empty delta. Record `empty_delta: true`, the identical
+   previous and current SHA, correctness and empty findings. Only use this to meet the
+   minimum. Never manufacture a commit or repeat a full review.
+5. Stop at the maximum. If unresolved blockers, unverified fixes or a changed SHA remain,
+   escalate to a human. A human can authorize a revised limit through project policy.
+   Continue the same delta chain. Reaching the limit never authorizes a merge.
 
-**Round 1 reviews the full change; every later round reviews only the delta.** Round 1 covers the
-whole PR diff against base. From round 2 on, a review covers only what changed since the previous
-round's `Reviewed-SHA`. The reviewer first checks that each finding marked fixed really is fixed,
-then looks for defects the delta introduces, including breakage it causes in code it didn't touch.
-Delta rounds run **correctness**, plus every other axis that had a finding fixed in the previous
-round.
+## Score and triage
 
-The trade-off is deliberate. Delta rounds are faster, cheaper and stay focused on the fixes. But a
-defect that round 1 missed in unchanged code won't be caught by a later round. Round 1 has to be the
-thorough one.
+Each reviewer follows `agent-roles/reviewer.md`. Record severity, an integer confidence
+from 0 to 100, a failure condition and evidence. Classify impact independently from certainty.
+The orchestrator applies the table above after discovery. Each threshold is inclusive.
 
-If the branch was rebased or rewritten, the previous SHA is no longer an ancestor of HEAD. The delta
-is then the `git range-diff` of the PR's own commits (see `agent-roles/reviewer.md`). A
-`range-diff` doesn't show how the rebased code interacts with the new upstream commits. CI on the
-new HEAD is the check for that.
+- Block only relevant defects meeting both their confidence and minimum blocking severity.
+  Below the floor, treat scores of 70 or higher as advisory and discard weaker speculation.
+  Verify low-confidence security, data-loss and financial concerns with a targeted test or
+  trace before disposition. Record the result and rescore confirmed defects.
+- MINOR and NIT never block. Dismiss nits. Minor fixes are optional during active work.
+  Avoid extra commits just for polish. Filing a minor issue requires the configured opt-in,
+  the minor confidence threshold and explicit human approval on the final SHA.
+- Give every recorded finding one disposition. An advisory observation needs no issue.
+  Never relabel an introduced regression as pre-existing to bypass a gate.
 
-The full reviewer contract, shared by all vendors, is `agent-roles/reviewer.md`. Reviewers **report
-everything they find and classify severity (BLOCKER / MAJOR / MINOR) in a separate pass after
-discovery**. They have no confidence floor and no word cap. Models take a reporting floor literally
-and under-report: they find real bugs, then suppress them for missing an arbitrary bar. On the
-high-stakes path a suppressed finding is a shipped defect. Filtering is the adjudicating agent's job,
-not the finder's. The shared reviewer contract includes this rule.
-If you ever review with a stock plugin agent instead (`feature-dev` or `pr-review-toolkit`
-`code-reviewer`, which only report at confidence ≥ 80), override that floor in the dispatch prompt.
-Don't edit those plugin files: they live outside this repo and are overwritten on update.
+| Disposition | Required evidence |
+|---|---|
+| fixed | Fix commit and verification in a later delta. Carry incomplete fixes forward by ID. |
+| deferred | Reason and an existing issue. Meet the filing threshold. Obtain final-SHA human approval for blocking deferrals. |
+| accepted | Document the residual risk and reason. Check that acceptance is enabled. Obtain final-SHA human approval for blocking risks. |
+| dismissed | Give the reason. Disprove a blocking claim with specific counterevidence. |
 
-Post each round's reports verbatim as a PR `### Code review — round N` comment with one subsection
-per axis. Include mode, range, adjudication, `Reviewed-SHA: <HEAD_SHA>` and `Reviewer: <model>`
-per axis.
-
-#### Review-finding adjudication
-
-A strong adversarial reviewer keeps surfacing real defects, including **pre-existing** and
-**out-of-scope** ones — that is a feature, not noise. Deciding which findings gate *this* PR is the
-**adjudicating agent's** job (the orchestrator), never the reviewer's. After each review round,
-classify every finding:
-
-- **In-scope regression the diff introduces** → fix, then run a delta review round over the fix.
-- **Out-of-scope / pre-existing / adjacent / scope-creep** → file an issue (area + priority label),
-  link it in the `### Code review` comment; it does **not** block this PR.
-- **Minor / nit on changed lines** → fix if trivial; otherwise file a low-priority issue.
-- **Standards-axis smells** are judgement calls → fix, file, or record a one-line reason for rejecting
-  them in the review comment.
-- **Spec-axis scope creep** → remove it, or justify it in the PR body and in the review comment.
-
-The review loop exits when every finding is **fixed or filed** — not merely when the verdict reads
-`approve`. Merging over a `needs-attention` verdict is allowed **only** when every residual finding has
-a filed issue and the adjudication (each finding → fixed / deferred-to-`#N` / false-positive) is
-recorded in the review comment. Every deferral issue must exist **before** merge — a `Closes #N` that
-silently drops a finding is the exact failure this prevents.
-
-**Anti-abuse:** "out of scope" means genuinely unrelated to the diff's purpose, not a real regression
-rationalized away to clear the gate. When in doubt, treat it as in-scope, or ask the human. On the
-high-stakes path, human approval on the final SHA is the backstop against mis-scoping a real blocker as
-pre-existing.
+Post a PR comment headed `### Code review — round N` with each axis report, mode, range,
+decisions, `Reviewed-SHA:` and `Reviewer:`. A verdict alone cannot clear an unresolved finding.
+Only the Engineer edits code. Verify the final SHA before merge.
 
 ## Optional automated check
 
-When the project uses the GitHub review-record check, add a fenced `daw-review` JSON summary
-to the final comment. Include every round, author, actual reviewer, skipped model and finding.
-Use the [record format](https://github.com/pattertj/dual-agent-workflow/blob/main/examples/review.json)
-and verify the latest head before merge. Keep the full per-axis reports alongside the summary.
+Include a fenced `daw-review` JSON summary with the final comment. Record all rounds, authors,
+actual reviewer models, fallback reasons, scores, evidence, dispositions and fix verification.
+Use the [record format](https://github.com/pattertj/dual-agent-workflow/blob/v1.1.0/examples/review.json).
+Mark newly created follow-ups with `issue_created: true`. Keep one final JSON record per PR
+for `daw metrics`. Keep full axis reports alongside the summary.

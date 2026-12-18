@@ -26,9 +26,10 @@ both the Engineer and its independent Reviewer.
 #### Model routing & cross-vendor review (dispatch mechanics)
 
 The orchestrator starts a fresh session for each role, including one per review axis per round.
+Follow the reviewer rotation and limits in `agent-workflow/review.md`.
 Use only the tools selected in **Models**. If direct dispatch is unavailable, hand the same prompt
 to a fresh session in the named worktree and collect the report. Dispatched agents follow their
-role contract. Only the orchestrator publishes review comments and decides what to fix or file.
+role contract. Only the orchestrator publishes review comments and records a disposition for each finding.
 
 **Dispatch inputs.** Start each prompt with the assigned role, model, effort and the instruction
 to read `AGENTS.md` and the role contract. Supply these inputs:
@@ -53,7 +54,7 @@ Example review prompt:
 ```text
 Role: Reviewer. Read AGENTS.md and agent-roles/reviewer.md and follow them exactly.
 Model / effort: <model> / <effort>. Author vendors: <vendors>. Report only. Never edit.
-Worktree: <path>. Axis: <correctness|spec|standards>. Mode: <full|delta>.
+Worktree: <path>. Axis: <correctness|spec|standards>. Mode: <full in round 1, delta thereafter>.
 Base: <base ref>. HEAD: <SHA>. Spec: <issue or design>.
 Previous: <Reviewed-SHA or n/a>. Prior findings: <findings or n/a>.
 ```

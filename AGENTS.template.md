@@ -82,7 +82,8 @@ work or applying the profile. Read only the relevant provider instructions for e
 - The Engineer follows `agent-roles/engineer.md`, runs the gates and opens a PR with `Closes #N`.
 - Use a fresh Reviewer from a different vendor than every author on each required axis and round.
   Read `agent-roles/reviewer.md` and `agent-workflow/review.md`. Reviewers report only.
-  Review the full change first and each subsequent delta until all findings are fixed or filed.
+  Review the full change once, then only deltas. Apply the review limits and confidence
+  thresholds. Resolve or document findings and escalate unresolved work at the limit.
 - Before merge or session completion read `agent-workflow/merge.md`. Check CI and the last reviewed
   SHA. High-stakes work always requires human approval on the final SHA. The strict profile extends
   this gate to all work. The Engineer pushes the work branch before handoff.

@@ -6,6 +6,20 @@
   "required": ["schema", "workflow", "gates"],
   "$defs": {
     "text": {"type": "string", "pattern": "^(?!.*(?:\\{\\{|\\}\\}))(?=.*\\S)[^\\r\\n]+$"},
+    "reviewOptions": {
+      "type": "object",
+      "properties": {
+        "confidence_floor": {"type": "integer", "minimum": 0, "maximum": 100},
+        "minimum_rounds": {"type": "integer", "minimum": 1},
+        "maximum_rounds": {"type": "integer", "minimum": 1},
+        "minimum_blocking_severity": {"enum": ["major", "blocker"]},
+        "minimum_issue_severity": {"enum": ["major", "blocker"]},
+        "file_minor_findings": {"type": "boolean"},
+        "allow_risk_acceptance": {"type": "boolean"},
+        "prefer_distinct_reviewers": {"type": "boolean"},
+        "require_human_approval": {"type": "boolean"}
+      }
+    },
     "model": {"enum": ["astra", "sol", "opus", "neon"]},
     "alternatives": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/model"}}
   },
@@ -46,6 +60,17 @@
         "backend_reviewer": {"$ref": "#/$defs/model", "default": "opus"},
         "mechanical": {"$ref": "#/$defs/model", "default": "astra"},
         "mechanical_reviewer": {"$ref": "#/$defs/model", "default": "opus"}
+      }
+    },
+    "review": {
+      "$ref": "#/$defs/reviewOptions",
+      "unevaluatedProperties": false,
+      "properties": {
+        "high_stakes": {
+          "$ref": "#/$defs/reviewOptions",
+          "unevaluatedProperties": false,
+          "properties": {"require_human_approval": {"const": true}}
+        }
       }
     },
     "fallbacks": {

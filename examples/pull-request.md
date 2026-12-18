@@ -14,9 +14,11 @@ replaced a truthiness check with an explicit value check. Reverting that change 
 Base branch `main`. Full review at `1111111111111111111111111111111111111111`.
 The orchestrator dispatched fresh Opus sessions for each axis.
 
-- **Correctness, F2, minor.** The existing debug log omits the retry count. The orchestrator
-  filed #42 for the unrelated log improvement before merge.
-- **Spec, F1, major.** The first fix also treated a missing key as zero. Issue #41 requires three.
+- **Correctness, F2, major, 97.** Timeout failures bypass retries in a separate batch worker.
+  The orchestrator deferred this pre-existing defect to #42.
+- **Correctness, F3, minor, 90.** A debug log omits the retry count. The orchestrator
+  dismissed the suggestion because the status metric already records it.
+- **Spec, F1, major, 98.** The first fix also treated a missing key as zero. Issue #41 requires three.
   The Engineer added a failing test for a missing key and applied the default only on absence.
 
 ## Code review — round 2
