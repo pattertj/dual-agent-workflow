@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Cross-vendor Reviewer for Codex-implemented work. Reviews one round of a PR on ONE axis (correctness, spec or standards): the full diff in round 1, only the changes since the last reviewed SHA after that. Reports every finding with severity. Never edits. Dispatch a fresh one per axis per round.
+description: Cross-vendor Reviewer for work by another vendor. Reviews one round of a PR on ONE axis (correctness, spec or standards): the full diff in round 1, only the changes since the last reviewed SHA after that. Reports every finding with severity. Never edits. Dispatch a fresh one per axis per round.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: opus

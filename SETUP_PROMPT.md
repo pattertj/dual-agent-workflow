@@ -1,113 +1,73 @@
-# Setup prompt — port the Claude/Codex cross-vendor agent policy into this repo
+# Adopt dual-agent-workflow in an existing project
 
-Paste everything below the line into a fresh Claude Code (or Codex) session **running inside the target
-repository**. Attach `AGENTS.template.md`, the contents of `templates/` (the role files), and
-`CLAUDE.template.md` (used only if the repo needs a `CLAUDE.md`) alongside it.
+Open the target project's isolated worktree in Claude Code, Codex or Antigravity. Give the agent
+the path to a local copy of this repository, or attach `AGENTS.template.md`, `CLAUDE.template.md`
+and the entire `templates/` tree, including hidden `.claude/agents/`. Paste the text below.
 
 ---
 
-You are setting up a **two-vendor coding-agent policy** for this repository: **Claude Code** and
-**Codex** implement and review each other's work. The whole point is that **the reviewer is always the
-opposite vendor of the author**, so review is independent by construction. Claude handles frontend/UI +
-orchestration + review of Codex's work; Codex (`gpt-6.2-astra` for high-stakes backend, `gpt-6.2-sol`
-for routine) handles backend implementation + review of Claude's frontend work.
+Adapt dual-agent-workflow to this project. Preserve its local policy and commands. Show the result
+for review before committing, pushing or installing tools.
 
-I've attached `AGENTS.template.md` (the canonical shared policy), the role files from `templates/`
-(`agent-roles/engineer.md`, `agent-roles/reviewer.md`, `.claude/agents/architect.md`,
-`.claude/agents/engineer.md`, `.claude/agents/reviewer.md`), and `CLAUDE.template.md` (an optional
-thin pointer that imports it). Adapt the policy to THIS repo and write it in place as `AGENTS.md` at the
-repo root. Write the role files at those same paths relative to the repo root. Codex and Claude Code (v2.1.277+) both read `AGENTS.md` natively, so a `CLAUDE.md` is only
-needed in the cases in Step 4. The vendors, model IDs, and Codex dispatch command are
-already filled in — **do not genericize them**. You only need to supply the repo-specific bits.
+## 1. Inspect the project
 
-## Step 1 — Learn this repo before writing anything
+Read existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, nested instructions, role files and workspace
+rules. Inspect CI, build scripts, contribution docs, branches and issue tracking. Identify the
+high-stakes backend area, work types, base ref, tracker and exact test, integration and lint commands.
+Cite where you found them. Ask about gaps and conflicting rules. Do not invent commands.
 
-Do NOT fill placeholders from assumptions. First inspect the repo and answer:
+## 2. Ask me to choose models
 
-- **Languages / stack** and where the code lives (frontend dirs, backend/service dirs, packages). This
-  tells you whether the Opus-vs-Astra/Sol split maps cleanly onto real directories.
-- **What is the highest-stakes / highest-blast-radius area?** (money-path, auth, payments, data
-  migrations — anything where a silent bug is expensive.) This becomes `{{HIGH_STAKES_DOMAIN}}` and
-  drives both the Astra routing and the human-SHA merge gate.
-- **The exact commands** for the full test suite, the integration-test tier (if separate — the pipeline
-  requires running it), and lint. These become `{{TEST_CMD}}`, `{{INTEGRATION_CMD}}`, `{{LINT_CMD}}`.
-- **Where task tracking lives** (`{{TASK_TRACKER}}`).
+Show this table **before writing files**. Offer to accept all defaults or change individual cells.
+Ask which tools and models are available. Let me choose the orchestrator, Architect, and the Engineer
+and Reviewer independently for each work type. Preserve existing project choices as proposals on
+upgrades. Record my decisions in the **Models** table of the target `AGENTS.md`.
 
-If any are ambiguous, **ask me** before writing the files.
+| Work | Model | Reviewer |
+|---|---|---|
+| Orchestration | Opus | — |
+| Planning (Architect) | Opus | — |
+| Frontend | Opus | Astra |
+| High-stakes backend | Astra | Opus |
+| Routine backend | Astra | Opus |
+| Mechanical | Astra | Opus |
 
-## Step 2 — Fill in the placeholders
+| Choice | Vendor | Policy ID |
+|---|---|---|
+| Astra (Codex default) | OpenAI | `gpt-6.3-astra` |
+| Sol | OpenAI | `gpt-6.2-sol` |
+| Opus | Anthropic | `claude-opus-5-5[1m]` |
+| Neon (optional, Antigravity) | Google | `gemini-4-neon` |
 
-Replace every `{{...}}` token, in `AGENTS.md` **and** `agent-roles/engineer.md`:
+Keep the effort columns. Require a different vendor for each Engineer/Reviewer pair. A model
+switch within one vendor never qualifies. If a choice conflicts or a model is unavailable, explain
+which row needs a replacement and ask me to select it. Keep the human gate tied to risk.
 
-| Placeholder | Meaning |
-|---|---|
-| `{{HIGH_STAKES_DOMAIN}}` | This repo's money-path / high-blast-radius area. |
-| `{{TASK_TRACKER}}` | Where issues live + how agents touch it (e.g. GitHub Issues via `gh`). |
-| `{{TEST_CMD}}` | Full unit-test-suite command. |
-| `{{INTEGRATION_CMD}}` | Integration-tier command (if none exists, say so and remove the reference). |
-| `{{LINT_CMD}}` | Lint command(s) the Engineer must pass before opening a PR. |
+## 3. Merge the policy
 
-Leave the model IDs (`claude-opus-5-5[1m]`, `gpt-6.2-astra`, `gpt-6.2-sol`) as-is unless you know they've
-changed. Keep full Codex IDs — the `codex` plugin doesn't resolve `astra`/`sol` aliases. If this repo
-has **no frontend**, the Codex-reviews-Opus rows can never fire — note that and
-collapse those rows rather than leaving dead routing.
+- Compare `AGENTS.template.md` with the root policy. Show me a merge plan for conflicting
+  instructions, gates or role files. Preserve project-specific rules and stricter subtree rules.
+  Reconcile the base branch, tracker, issue references, push and merge procedure with this project.
+- Fill `{{HIGH_STAKES_DOMAIN}}`, `{{TASK_TRACKER}}`, `{{TEST_CMD}}`, `{{INTEGRATION_CMD}}` and
+  `{{LINT_CMD}}` in `AGENTS.md`. Remove the integration bullet when there is no separate suite.
+  Keep the Engineer's command list in **Project gates** only.
+- Install the shared Architect, Engineer and Reviewer contracts from `templates/agent-roles/`
+  into `agent-roles/`. For Claude also install all three `templates/.claude/agents/` files at
+  `.claude/agents/`. Merge existing roles without losing local behavior.
+- For Claude, add a standalone `@AGENTS.md` import to any existing `CLAUDE.md` once.
+  Use `CLAUDE.template.md` for a missing pointer only on clients older than v2.1.277.
+- Antigravity reads the root policy directly. Reconcile existing `GEMINI.md` and `.agents/rules/`
+  with it. Avoid duplicate policies. Keep explicit checks for nested instructions.
 
-## Step 3 — Verify the Codex dispatch mechanics actually work here
+## 4. Verify and report
 
-The template's "Model routing & cross-vendor review" section hardcodes how Claude (the orchestrator)
-shells out to Codex:
+Check only the selected tools. Confirm model availability and effort, including `agy models` or the
+Antigravity picker for Neon. Check `codex login status` for Codex. For companion dispatch check
+both plugin scripts, the worktree-specific `--cwd` and broker cleanup. Check the `tdd` skill for
+each Engineer. List any setup still needed and distinguish unavailable checks from passed checks.
 
-```
-CODEX_ROOT=$(ls -d ~/.claude/plugins/cache/openai-codex/codex/*/ | sort -V | tail -1)
-node "$CODEX_ROOT/scripts/codex-companion.mjs" task \
-  --model {gpt-6.2-astra|gpt-6.2-sol} --effort {high|low} --write --prompt-file <prompt.txt>
-```
-
-Confirm the `codex` plugin is installed (that cache path resolves) and Codex is logged in. If it isn't
-installed on the machine that will run this, leave the section intact but add
-`TODO(human): install the codex plugin (/plugin marketplace add openai/codex-plugin-cc,
-/plugin install codex@openai-codex, /codex:setup) before this pipeline can run`. Do **not** invent a
-different command. Keep the `--cwd <worktree>` flag and the broker-teardown step in **Process
-hygiene**. Without them, Codex processes leak, one set per worktree.
-
-Also confirm the `tdd` skill is installed for both agents. If it isn't, add
-`TODO(human): npx skills add https://github.com/mattpocock/skills --skill tdd`. Without it, the
-engineer contract falls back to minimum TDD rules.
-
-## Step 4 — Wire up the files correctly
-
-- **No existing `CLAUDE.md`:** don't create one. Claude Code reads `AGENTS.md` natively.
-- **An existing `CLAUDE.md`** (or the team runs Claude Code older than v2.1.277): Claude Code reads
-  `CLAUDE.md` *instead of* `AGENTS.md` when both exist, so `CLAUDE.md` must import it with an
-  `@AGENTS.md` line. Use `CLAUDE.template.md` as the shape. `CLAUDE.md` must contain **no policy of its
-  own** — move any policy it already has into `AGENTS.md` so the two never drift.
-- Keep every **Claude Code:** / **Codex:** marker so each agent follows only its own mechanics.
-- If `.claude/agents/` already has an `architect`, `engineer` or `reviewer` agent, don't overwrite it.
-  Show me a merge plan first.
-- The role files hold only role contracts. Don't copy policy from `AGENTS.md` into them, and don't
-  move theirs into `AGENTS.md`.
-- Delete the `> Placeholder key` block from `AGENTS.md` once you're done.
-- If this repo already has a `CLAUDE.md`/`AGENTS.md` with real content, don't blow it away — show me a
-  merge plan first.
-
-## Step 5 — Preserve these invariants (they are the point, don't water them down)
-
-1. **Reviewer is always the opposite vendor of the author, fresh every round** (round 1 reviews the
-   full change; later rounds review only the delta since the last reviewed SHA). Claude reviews Codex;
-   Codex reviews Claude. Never let an author review its own work.
-2. **TDD binds both vendors** — via the `tdd` skill: red test first at agreed seams, prove it
-   discriminates by mutating the fix.
-3. **Every writing agent works in its own git worktree**; the shared main checkout stays read-only.
-4. **Reviewers report findings only; they never edit.** The engineer applies fixes and re-review runs
-   on the final diff.
-5. **Reviewers report everything, on separate axes** (correctness / spec / standards), with no
-   confidence floor or word cap, and classify severity in a separate pass.
-6. **The review loop exits when every finding is fixed-or-filed**, not when the verdict says
-   "approve"; deferral issues must exist before merge.
-7. **Human approval on the final SHA is required only for the high-stakes path.**
-8. **Work isn't done until `git push` succeeds.**
-
-## Step 6 — Report back
-
-Show me a diff of every file you wrote, plus a short list of every `TODO(human)` you left and every
-assumption you made, so I can confirm before this policy governs real work.
+Verify the installed files have no unresolved placeholders, broken role references or conflicting
+routes. Walk through one routine and one high-stakes assignment without changing code. Check
+worktree isolation, test-first evidence, fresh report-only reviewers per axis, full then delta
+reviews, fixed-or-filed findings, CI, human approval of the final high-stakes SHA and delivery rules.
+Show the model choices, assumptions, outstanding conflicts and diff, including new files.

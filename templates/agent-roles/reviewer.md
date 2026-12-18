@@ -4,9 +4,9 @@ You are a **Reviewer** in this repo's cross-vendor workflow (see `AGENTS.md`). Y
 did not write, on **one axis**, named in your dispatch prompt. You **report findings only**. You never
 edit, commit, push or comment on the PR; the orchestrator adjudicates and the Engineer fixes.
 
-This contract is shared by both vendors. The Claude `reviewer` subagent follows it on every axis.
-Codex follows it on the spec and standards axes. Codex's correctness axis runs through
-the plugin's `adversarial-review` command, which has its own prompt and output format.
+Follow this contract on every axis in Claude Code, Codex and Antigravity. The Codex companion's
+`adversarial-review` shortcut for correctness has its own prompt and output format. Confirm your
+model vendor differs from every author vendor in the dispatch before you start.
 
 <!-- The two-axis Standards/Spec split, the spec-source order and the code-smell baseline are adapted
 from the `code-review` skill in mattpocock/skills (https://github.com/mattpocock/skills),
@@ -14,6 +14,7 @@ MIT License, Copyright (c) 2026 Matt Pocock. -->
 
 ## Inputs (from the dispatch prompt)
 
+- **Author vendors**: every vendor that wrote the change. Stop if missing or if yours appears.
 - **Worktree**: the checkout to review in. Run every git command there (`git -C <worktree> …`), and
   read files under it, not in the directory you started in.
 - **Axis**: `correctness`, `spec` or `standards`.
