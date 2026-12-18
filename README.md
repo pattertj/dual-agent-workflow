@@ -27,6 +27,9 @@ files. The wizard saves your choices in `.dual-agent.toml`.
 
 ## Manage an installation
 
+See the [version 1 compatibility guide](COMPATIBILITY.md) for migration paths and the
+[configuration schema](dual-agent.schema.json) for supported settings and defaults.
+
 Add the checkout directory to your PATH or invoke `daw` by its full path. Run the commands in
 your project or pass its root as the final argument. `python3 adopt.py TARGET` also starts setup.
 
@@ -189,7 +192,7 @@ See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pi
 
 ## Status
 
-Living template — expect it to change as the workflow evolves. Pin to a commit if you need stability.
+The 1.x releases support configuration schema 1. Pin the release used to generate your policy.
 
 ## License
 

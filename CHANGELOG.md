@@ -11,6 +11,15 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [1.0.0] - 2026-12-18
+
+### Stable configuration
+
+- Publish configuration schema 1, supported defaults, migration paths and rollback instructions.
+- Verify upgrades from v0.4.0 via v0.5.0 and directly from v0.5.0, v0.6.0 and v0.7.0. Preserve project choices and detect conflicting edits before replacement.
+- Validate installed checksums and reject newer locks. Report a missing Neon listing as a failed diagnostic.
+- Use the v1.0.0 verifier in the optional GitHub workflow.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added
@@ -158,7 +167,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.4.0...v0.5.0
