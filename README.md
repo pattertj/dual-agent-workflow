@@ -7,6 +7,14 @@ for each kind of work during setup. The defaults use **Claude Code** and **Codex
 This repository supplies a policy and role instructions. Your project owns the installed Markdown
 files. The wizard saves your choices in `.dual-agent.toml`.
 
+## Start with an agent
+
+Open the target project in Claude Code, Codex or Antigravity. Copy one prompt into a fresh session.
+Each prompt fetches the latest stable release and leaves the changes for your review.
+
+- **[Install dual-agent-workflow](INSTALL_PROMPT.md)** for the first time.
+- **[Upgrade dual-agent-workflow](UPGRADE_PROMPT.md)** while preserving project settings and local rules.
+
 ## Quick start
 
 1. Open a new branch in an isolated worktree of the project that will use the workflow.
