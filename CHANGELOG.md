@@ -11,6 +11,19 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [0.5.0] - 2026-12-18
+
+### Added
+
+- Save project settings and model choices in `.dual-agent.toml`. Preview and install policy
+  upgrades with `daw init`, `daw diff` and `daw update`. Local edits block replacement.
+- Run `daw doctor` for file, tool and model checks. Setup reports missing prerequisites.
+
+### Changed
+
+- The wizard now requires Python 3.11+ for standard-library TOML support. The original
+  `python3 adopt.py TARGET` command remains available.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
@@ -126,7 +139,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.1.0...v0.2.0

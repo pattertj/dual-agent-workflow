@@ -5,15 +5,15 @@ for each kind of work during setup. The defaults use **Claude Code** and **Codex
 **GPT-6.3 Astra**. **Google Gemini 4 Neon** through **Antigravity** is optional.
 
 This repository supplies a policy and role instructions. Your project owns the installed Markdown
-files. Edit the **Models** table in your project's `AGENTS.md` to change assignments later.
+files. The wizard saves your choices in `.dual-agent.toml`.
 
 ## Quick start
 
 1. Open a new branch in an isolated worktree of the project that will use the workflow.
-2. From that worktree, run the setup wizard with Python 3.9+ and a local copy of this repository.
+2. From that worktree, run the setup wizard with Python 3.11+ and a local copy of this repository.
 
    ```bash
-   python3 /path/to/dual-agent-workflow/adopt.py .
+   /path/to/dual-agent-workflow/daw init
    ```
 
 3. Enter the high-stakes backend area, issue tracker and exact test, integration and lint commands.
@@ -25,10 +25,51 @@ files. Edit the **Models** table in your project's `AGENTS.md` to change assignm
 6. Verify the selected tools below. Review the new files with `git status --short` and inspect
    the project gates and routes before committing.
 
-**Already have agent instructions?** Use the [setup prompt](SETUP_PROMPT.md) for a guided merge
-or run the wizard against an empty directory and compare the files with your project. Keep
-project-specific rules, nested instructions and existing roles. Resolve conflicting rules before
-activating the policy. The same process works for upgrades.
+## Manage an installation
+
+Add the checkout directory to your PATH or invoke `daw` by its full path. Run the commands in
+your project or pass its root as the final argument. `python3 adopt.py TARGET` also starts setup.
+
+| Command | Effect |
+|---|---|
+| `daw init` | Ask for project settings or read an existing `.dual-agent.toml`. Preview and confirm before installation. |
+| `daw doctor` | Check selected clients, login status where supported, skill files, gates, routes and installed files. |
+| `daw diff` | Preview a configuration change or a newer template. Exit 0 for a match, 1 for changes, 2 for a conflict or invalid input. |
+| `daw update` | Refresh managed files and the installed version after confirmation. |
+
+Commit `.dual-agent.toml` and `.dual-agent.lock` with the installed files. The lock records the release
+and hashes of generated files. Edit the TOML for project choices. Run `daw diff` and `daw update`
+from the desired release. Both install commands accept `--yes` with a saved configuration.
+Setup and upgrades also report diagnostics. Run `daw doctor` separately for a nonzero exit on
+failed checks. Warnings indicate manual checks, including model access where login alone is insufficient.
+
+For an existing v0.4.0 installation, run `daw init` with matching choices to adopt identical files.
+If files conflict, generate into an empty directory and compare before merging. Save project-specific
+instructions in a separate file or nested policies. Use the [guided merge](SETUP_PROMPT.md) for
+custom policies. Local edits to a managed file block replacement until reconciled.
+
+Example configuration with the remaining models set to their defaults:
+
+```toml
+schema = 1
+
+[workflow]
+high_stakes = "payments"
+tracker = "GitHub Issues via gh"
+base_branch = "main"
+
+[gates]
+test = "make test"
+lint = "make lint"
+
+[models]
+frontend = "neon"
+frontend_reviewer = "astra"
+```
+
+Model keys are `orchestrator`, `architect`, `frontend`, `high_stakes`, `backend` and `mechanical`.
+Append `_reviewer` to any implementation key for its reviewer. The optional `integration` gate
+sets a separate integration command.
 
 ## Choose a model for each job
 
