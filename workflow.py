@@ -12,9 +12,10 @@ import tempfile
 import tomllib
 
 from diagnostics import doctor
+from review import run_review
 from policy import PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
@@ -122,7 +123,7 @@ def plan(root, files, installed, show_diff):
 
 
 def run(args):
-    if args.command == "route":
+    if args.command in ("route", "verify"):
         root = Path.cwd()
     else:
         root = Path(args.target or ".").resolve(strict=True)
@@ -134,6 +135,9 @@ def run(args):
     raw = wizard(args.legacy) if original is None else original
     config = tomllib.loads(raw.decode())
     validate(config)
+    if args.command == "verify":
+        run_review(args, config)
+        return 0
     if args.command == "route":
         result = route(config, args.target or "", args.author, args.unavailable, not args.no_spec)
         print(json.dumps(result, indent=2))
@@ -183,7 +187,11 @@ def run(args):
 def main(argv=None, *, legacy=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["init", "diff", "update", "doctor", "route"])
+    parser.add_argument("command", choices=["init", "diff", "update", "doctor", "route", "verify"])
+    parser.add_argument("--head")
+    parser.add_argument("--issue", type=int, action="append", default=[])
+    parser.add_argument("--approved-sha")
+    parser.add_argument("--github", action="store_true")
     parser.set_defaults(legacy=legacy)
     parser.add_argument("target", nargs="?", help="project directory, or work type for route")
     parser.add_argument("--author", action="append", default=[])

@@ -69,3 +69,10 @@ silently drops a finding is the exact failure this prevents.
 rationalized away to clear the gate. When in doubt, treat it as in-scope, or ask the human. On the
 high-stakes path, human approval on the final SHA is the backstop against mis-scoping a real blocker as
 pre-existing.
+
+## Optional automated check
+
+When the project uses the GitHub review-record check, add a fenced `daw-review` JSON summary
+to the final comment. Include every round, author, actual reviewer, skipped model and finding.
+Use the [record format](https://github.com/pattertj/dual-agent-workflow/blob/main/examples/review.json)
+and verify the latest head before merge. Keep the full per-axis reports alongside the summary.

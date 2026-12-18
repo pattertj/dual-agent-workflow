@@ -1,0 +1,25 @@
+{
+  "work": "backend",
+  "authors": ["astra"],
+  "rounds": [
+    {
+      "mode": "full",
+      "sha": "1111111111111111111111111111111111111111",
+      "reviewer": "opus",
+      "axes": ["correctness", "spec"],
+      "findings": [
+        {"id": "F1", "axis": "spec", "resolution": "fixed"},
+        {"id": "F2", "axis": "correctness", "resolution": "deferred", "issue": 42}
+      ]
+    },
+    {
+      "mode": "delta",
+      "previous": "1111111111111111111111111111111111111111",
+      "sha": "2222222222222222222222222222222222222222",
+      "reviewer": "opus",
+      "axes": ["correctness", "spec"],
+      "verified": ["F1"],
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+name: Cross-vendor review
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  review-record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Load the release verifier
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: pattertj/dual-agent-workflow
+          ref: v0.7.0
+          persist-credentials: false
+          path: verifier
+      - name: Check the review against the base branch policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.dual-agent.toml?ref=$BASE_SHA" \
+            -H "Accept: application/vnd.github.raw+json" > .dual-agent.toml
+          python3 verifier/daw verify --github

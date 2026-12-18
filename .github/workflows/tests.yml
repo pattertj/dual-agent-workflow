@@ -1,0 +1,18 @@
+name: Workflow tests
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Test setup, routing and review
+        run: python3 -B -m unittest discover -v
+      - name: Install the project reference policy
+        run: |
+          cp .dual-agent.toml "$RUNNER_TEMP/"
+          ./daw init "$RUNNER_TEMP" --yes
+          ./daw diff "$RUNNER_TEMP"
+      - name: Validate the example pull request
+        run: ./daw verify examples/review.json --head 2222222222222222222222222222222222222222 --issue 42

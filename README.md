@@ -133,6 +133,37 @@ additional author, `--unavailable MODEL` for each outage and `--no-spec` when ap
 A route fails if all choices conflict or are unavailable. Record the output with the review.
 The command selects a reviewer. The orchestrator performs the dispatch.
 
+## Verify a pull request
+
+This repository uses its [reference settings](.dual-agent.toml) in CI to install and compare a
+policy, test the wizard and verify a [worked PR](examples/pull-request.md). Run the same example
+from this checkout with `./daw verify examples/review.json --head 2222222222222222222222222222222222222222 --issue 42`.
+Local verification uses caller-supplied evidence. Repeat `--issue NUMBER` for each existing deferral
+and pass `--approved-sha SHA` for a human approval. Use the real PR head for `--head`.
+
+### Optional GitHub check
+
+1. Commit the project configuration to the base branch. Copy [review.yml](examples/review.yml)
+   into `.github/workflows/`. Review the release ref and pin it to the release commit for immutable builds.
+2. Post a PR comment from a repository owner, member or collaborator. Include the complete
+   [JSON record](examples/review.json) inside a fenced code block labelled `daw-review`.
+   Include all author aliases, each round's review model and axes, and unique finding IDs.
+   Use `fixed` with verification in the next round, `deferred` with an issue number,
+   or `false-positive` / `rejected` with a reason. For a fallback, include the round's
+   `unavailable` aliases and the `skipped` object from `daw route`. For ordinary work
+   without a spec, set `has_spec` to false.
+3. Re-run the check after posting or editing the comment. PR updates and review submissions
+   also trigger it. The verifier reads the latest eligible record, fetches deferred issues and
+   checks the final SHA against the live PR. Required approvals must come from a different
+   human account with owner, member or collaborator status.
+4. Require `review-record` in the branch rules if every PR needs a record. This check always
+   requires a record, including for changes the prose policy would exempt. Protect workflow
+   edits and use native GitHub approval rules for sensitive paths.
+
+The verifier checks the submitted model, work type and finding declarations for consistency.
+The orchestrator remains responsible for accurate attribution, complete reports and risk classification.
+The workflow uses read-only permissions and loads the policy from the base commit.
+
 ## Existing policies
 
 Generate the files in an empty directory for a manual merge. Start with the [setup prompt](SETUP_PROMPT.md).
