@@ -1,60 +1,85 @@
 # dual-agent-workflow
 
-A reusable **cross-vendor coding-agent policy**: two AI coding tools from two different vendors —
-**Claude Code** and **Codex** — take turns implementing and reviewing each other's work. Whichever
-agent writes the code, the *other one* reviews it. Never itself.
+One model writes the code. A fresh model from a different vendor reviews it. Choose the pair
+for each kind of work during setup. The defaults use **Claude Code** and **Codex** with
+**GPT-6.3 Astra**. **Google Gemini 4 Neon** through **Antigravity** is optional.
 
-That single rule (cross-vendor review) is the point. An AI reviewing its own work is anchored to its
-own choices and shares its own blind spots; a different vendor is independent by construction and fails
-differently, so it catches what a self-review never would. Everything else in these templates — the
-work-type routing, the staged pipeline, the merge gates — exists to serve that rule and keep the
-process honest.
-
-This repo is a **template**, not a library. You copy one file (`AGENTS.md`) into your own repo, fill in
-a handful of project-specific placeholders, and both agents pick up the policy automatically — Codex and
-Claude Code (v2.1.277+) both read `AGENTS.md` natively.
-
-## What's in here
-
-| File | What it is |
-|---|---|
-| **`AGENTS.template.md`** | The canonical shared policy. Copy to `AGENTS.md` in your repo. Both agents read it natively. This is the file you edit. |
-| **`templates/`** | Role definitions, copied into your repo as-is: `agent-roles/engineer.md` and `agent-roles/reviewer.md` (contracts both vendors follow) and `.claude/agents/{architect,engineer,reviewer}.md` (the Claude Code subagents). |
-| **`CLAUDE.template.md`** | *Optional.* A thin pointer that imports `AGENTS.md` (`@AGENTS.md`). Only needed if your repo already has a `CLAUDE.md` (Claude Code then reads it *instead of* `AGENTS.md`) or someone runs Claude Code older than v2.1.277. |
-| **`SETUP_PROMPT.md`** | Hand this to a Claude/Codex session running *inside your target repo* and it will do the setup for you — inspect the repo, fill placeholders, wire the files, and report back. |
-| **`GUIDE.md`** | A from-scratch explainer for people new to the pattern: why it's shaped this way, the roles, the routing table, and two day-in-the-life walkthroughs. Start here if it's your first time. |
+This repository supplies a policy and role instructions. Your project owns the installed Markdown
+files. Edit the **Models** table in your project's `AGENTS.md` to change assignments later.
 
 ## Quick start
 
-**Option A — let an agent do it.** Open your target repo in Claude Code, attach `AGENTS.template.md`,
-`CLAUDE.template.md`, and `SETUP_PROMPT.md`, and paste the body of `SETUP_PROMPT.md`. It handles the
-rest and shows you a diff to approve.
+1. Open a new branch in an isolated worktree of the project that will use the workflow.
+2. From that worktree, run the setup wizard with Python 3.9+ and a local copy of this repository.
 
-**Option B — by hand.**
-1. Copy `AGENTS.template.md` → `AGENTS.md` at your repo root, and copy the role files in
-   (`cp -R templates/. <your-repo>/`). If the repo already has a `CLAUDE.md`,
-   add an `@AGENTS.md` line to it (or copy `CLAUDE.template.md` → `CLAUDE.md`) — otherwise Claude Code
-   reads `CLAUDE.md` and skips `AGENTS.md`.
-2. Fill the placeholders:
-   - `{{HIGH_STAKES_DOMAIN}}` — your money-path / high-blast-radius area (auth, payments, migrations…).
-   - `{{TASK_TRACKER}}` — where issues live.
-   - `{{TEST_CMD}}` / `{{INTEGRATION_CMD}}` / `{{LINT_CMD}}` — the commands an engineer must pass
-     (also in `agent-roles/engineer.md`).
-3. Install the `tdd` skill both engineers use:
-   `npx skills add https://github.com/mattpocock/skills --skill tdd`.
-4. Install the Codex plugin in Claude Code and log in:
-   `/plugin marketplace add openai/codex-plugin-cc` → `/plugin install codex@openai-codex` →
-   `/reload-plugins` → `/codex:setup`. Then confirm the dispatch command in the "Model routing" section
-   resolves on your machine.
-5. Delete the `> Placeholder key` block from `AGENTS.md`.
+   ```bash
+   python3 /path/to/dual-agent-workflow/adopt.py .
+   ```
 
-New to the whole idea? Read **[`GUIDE.md`](GUIDE.md)** first.
+3. Enter the high-stakes backend area, issue tracker and exact test, integration and lint commands.
+   Enter `none` for integration if the project has no separate integration suite.
+4. Choose the orchestrator, planner, and each Engineer and Reviewer. Press Enter to accept any
+   default. The wizard excludes the Engineer's vendor from the reviewer choices.
+5. Review the table and file list. Answer `y` to create missing files. The wizard runs no project
+   commands. It skips identical files and stops before writing if a destination conflicts.
+6. Verify the selected tools below. Review the new files with `git status --short` and inspect
+   the project gates and routes before committing.
+
+**Already have agent instructions?** Use the [setup prompt](SETUP_PROMPT.md) for a guided merge
+or run the wizard against an empty directory and compare the files with your project. Keep
+project-specific rules, nested instructions and existing roles. Resolve conflicting rules before
+activating the policy. The same process works for upgrades.
+
+## Choose a model for each job
+
+| Assignment | Default model | Default review |
+|---|---|---|
+| Orchestration and planning (separate choices) | Claude Opus 5.5 | — |
+| Frontend and design | Claude Opus 5.5 | GPT-6.3 Astra |
+| High-stakes backend | GPT-6.3 Astra | Claude Opus 5.5 |
+| Routine backend | GPT-6.3 Astra | Claude Opus 5.5 |
+| Mechanical changes | GPT-6.3 Astra at low effort | Light Claude pass, skipped for zero logic |
+
+The wizard offers `astra`, `sol` (GPT-6.2 Sol), `opus` and `neon`. For example, choose Neon for
+frontend work and Astra for its review, then choose Astra for backend work and Neon for its review.
+Select either for orchestration and planning to use only those two vendors. Astra and Sol share
+one vendor, so they cannot review each other. Docs and comments need no review.
+
+## Verify the selected tools
+
+| Tool | Setup and check |
+|---|---|
+| Codex | Sign in. Check `codex login status` and confirm access to `gpt-6.3-astra` or the selected alternative. Standalone dispatch uses `codex exec`. |
+| Claude Code | Confirm that `opus` resolves to the selected model. Claude Code v2.1.277+ reads `AGENTS.md` when there is no `CLAUDE.md`. Add a standalone `@AGENTS.md` import to an existing `CLAUDE.md`. For older clients create the [pointer](CLAUDE.template.md) if needed. |
+| Google Antigravity | Open the worktree root. Check the model picker or `agy models` for Gemini 4 Neon and the required efforts. Check existing `GEMINI.md` and `.agents/rules/` for conflicts. Antigravity reads root `AGENTS.md` directly. See [model access](https://antigravity.google/docs/models/) and [rule discovery](https://antigravity.google/docs/customization-discovery/). |
+
+For companion dispatch from Claude Code to Codex, run these commands inside Claude Code in order:
+`/plugin marketplace add openai/codex-plugin-cc`, `/plugin install codex@openai-codex`,
+`/reload-plugins`, `/codex:setup`. Verify the companion and cleanup scripts in the policy.
+
+Install the [tdd skill](https://github.com/mattpocock/skills) for the tools that implement changes:
+`npx skills add https://github.com/mattpocock/skills --skill tdd`. Confirm each Engineer can load it.
+
+In a fresh session for each selected tool, ask it to list the project gates, the frontend and
+high-stakes pairs, and the final-SHA approval rule. Compare its answers with `AGENTS.md`.
+
+## Manual setup
+
+1. Copy [AGENTS.template.md](AGENTS.template.md) to the target root as `AGENTS.md`.
+2. Replace `{{HIGH_STAKES_DOMAIN}}`, `{{TASK_TRACKER}}`, `{{TEST_CMD}}`, `{{INTEGRATION_CMD}}` and
+   `{{LINT_CMD}}`. Remove the integration bullet if there is no separate tier.
+3. Edit **Models** using the full IDs from the [setup prompt](SETUP_PROMPT.md).
+4. Copy [templates/agent-roles/](templates/agent-roles/) to `agent-roles/`. For Claude Code also
+   copy [templates/.claude/agents/](templates/.claude/agents/) to `.claude/agents/`. Merge any
+   existing files by hand. Verify the tools as above.
+
+See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pipeline.
 
 ## The invariants (don't water these down)
 
-1. **Reviewer is always the opposite vendor of the author, fresh every round.** Never self-review.
+1. **Reviewer is always from a different vendor than the author, fresh every round.** Never self-review.
    Round 1 reviews the full change, and later rounds review only the delta since the last review.
-2. **TDD binds both vendors** — via the `tdd` skill: red test first at agreed seams, prove it
+2. **TDD binds every Engineer** — via the `tdd` skill: red test first at agreed seams, prove it
    discriminates by mutating the fix.
 3. **Every writing agent works in its own git worktree**; the shared main checkout stays read-only.
 4. **Reviewers report findings only; they never edit.** The engineer applies fixes; re-review runs on

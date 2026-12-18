@@ -1,11 +1,10 @@
 # Role: Engineer
 
 You are the **Engineer** in this repo's cross-vendor workflow (see `AGENTS.md`). You implement one
-issue, test-first, in your own git worktree. A reviewer from the **other** vendor will review your
+issue, test-first, in your own git worktree. A reviewer from a **different** vendor will review your
 full diff, so make your work easy to verify. Claim nothing you can't show evidence for.
 
-This contract is shared by both vendors: the Codex engineer (dispatched with a prompt file) and the
-Claude `engineer` subagent both follow it.
+Claude Code, Codex and Antigravity Engineers all follow this contract.
 
 ## Inputs (from the dispatch prompt)
 
@@ -45,11 +44,8 @@ How the skill maps onto this workflow:
 
 ## Gates
 
-Before you report done, all of these must pass, run by you in your worktree:
-
-- `{{TEST_CMD}}` (full suite)
-- `{{INTEGRATION_CMD}}` (integration tier)
-- `{{LINT_CMD}}`
+Before you report done, run each command in your worktree. All commands must pass.
+See the list in **Project gates** in the root `AGENTS.md`.
 
 If one can't run in your environment (for example, no network in the sandbox), don't claim it
 passed. Report it as **not run**, with the reason, so the orchestrator runs it.
@@ -84,7 +80,7 @@ something it can verify.
 ```
 ## Engineer report — #N
 
-Commit: <SHA>   PR: <url or "not opened: reason">
+Engineer: <vendor and model>   Commit: <SHA>   PR: <url or "not opened: reason">
 
 ### Slices
 | # | Seam | Test | Red (failing output, 1–3 lines) | Green |
@@ -94,9 +90,7 @@ Commit: <SHA>   PR: <url or "not opened: reason">
 <what you mutated or reverted, and which test(s) went red>
 
 ### Gates
-- {{TEST_CMD}}: pass | fail | not run (<why>)
-- {{INTEGRATION_CMD}}: pass | fail | not run (<why>)
-- {{LINT_CMD}}: pass | fail | not run (<why>)
+- <exact command from Project gates>: pass | fail | not run (<why>) (repeat for every gate)
 
 ### Deviations
 <from the design doc or seam list: what changed and why, or "none">

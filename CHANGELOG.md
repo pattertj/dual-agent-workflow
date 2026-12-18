@@ -11,14 +11,23 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Optional Google Gemini 4 Neon through Antigravity for coordination, planning, implementation
+  and review. Each implementation route requires a reviewer from a different model vendor.
+- Interactive `adopt.py` setup with model choices per role and work type, a file preview and
+  checks for existing instructions. The guided merge prompt covers existing projects.
+
 ### Changed
 
-- **Breaking:** Codex model routing bumped to the GPT-6.2 generation. The high-stakes / frontend-review
-  tier `gpt-6-astra` → `gpt-6.2-astra`; the routine / boilerplate tier `gpt-6.1-sol` → `gpt-6.2-sol`.
-  Claude routing is unchanged: `claude-opus-5-5[1m]` is still the current Opus. Claude Fable 5.2 was
-  considered and not adopted, as it costs twice as much as Opus 5.5.
-- Effort note corrected: the GPT-6.2 models take `low`…`xhigh` through the companion's `--effort`
-  (not `none`/`minimal`). They also list `max` and `ultra`, which companion 1.0.6 rejects.
+- **Breaking:** GPT-6.3 Astra (`gpt-6.3-astra`) is the default Codex model for all work types
+  and reviews. GPT-6.2 Sol remains an explicit choice. The default pairing is Claude and Codex.
+- **Upgrade:** Merge the new Models table and Project gates into `AGENTS.md`. Move the test,
+  integration and lint commands there, update the shared Engineer and Reviewer contracts and
+  install `agent-roles/architect.md` with the updated Claude subagents. The Claude Engineer
+  inherits session effort so it can follow the project's routing table.
 
 ## [0.3.0] - 2026-10-20
 
@@ -117,7 +126,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/pattertj/dual-agent-workflow/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 # Cross-vendor agent workflow — a guide for newcomers
 
-This explains the "Claude + Codex review each other" pattern from the ground up: what it is, why it's
+This explains cross-vendor review from the ground up: what it is, why it's
 shaped this way, how to stand it up in a repo, and how a normal day of work flows through it. If you've
 never run a two-agent workflow before, start here.
 
@@ -8,9 +8,7 @@ never run a two-agent workflow before, start here.
 
 ## 1. The one-sentence idea
 
-**Two AI coding tools from two different vendors take turns: whichever one writes the code, the *other
-one* reviews it — never itself.** That single rule (cross-vendor review) is what makes the whole thing
-worth the setup.
+**Choose an Engineer and a fresh Reviewer from different model vendors for each type of work.**
 
 Everything else in `AGENTS.md` — the routing table, the pipeline, the merge gates — exists to serve
 that rule and to keep the process honest.
@@ -25,7 +23,7 @@ Using a **different vendor** for review breaks that:
 
 - **Independence by construction.** The reviewer literally did not write the code and doesn't share the
   author's model biases, so it catches things a self-review never would.
-- **Two model families, two sets of blind spots.** Claude and Codex fail differently. Where they
+- **Two model families, two sets of blind spots.** Different model families can fail differently. Where they
   disagree is exactly where the interesting bugs live.
 - **A paper trail.** Findings get written down, adjudicated, and either fixed or filed as issues — so
   nothing quietly disappears.
@@ -37,76 +35,63 @@ review) and *up* for risky ones (a full staged pipeline + human sign-off).
 
 | Role | Who | What they do |
 |---|---|---|
-| **Orchestrator** | Claude Code | The agent *you* talk to. It plans, dispatches the others, and adjudicates review findings. |
-| **Architect** | Claude (Opus 5.5, read-only) | For risky work: traces the code, confirms the root cause, writes a design doc. Doesn't write code. |
-| **Engineer** | Claude *or* Codex | Writes the code, test-first, in an isolated worktree. Frontend → Claude; backend/high-stakes → Codex. |
-| **Reviewer** | The *opposite* vendor of the Engineer | Reads the full diff in round 1, then only the fixes in later rounds, and reports findings. **Never edits.** |
-| **Human (you)** | You | Approve the final commit on high-stakes changes; otherwise just steer. |
+| **Orchestrator** | Your selected coordinator | Plans the work, dispatches roles, and adjudicates findings. |
+| **Architect** | The Planning model | Traces risky changes, confirms the cause and defines a test plan. Read-only. |
+| **Engineer** | The model assigned to the work type | Implements the change test-first in an isolated worktree. |
+| **Reviewer** | A different vendor from every author | Reviews one axis, reports findings, never edits. |
+| **Human** | You | Approve the final SHA on high-stakes changes. |
 
-The key constraints: the reviewer is **always the opposite vendor**, is **fresh every round** (no
-memory of prior rounds, so no anchoring), and **only reports** — the Engineer applies every fix.
+Start a new Reviewer session for each axis and round. The Engineer applies the fixes. The orchestrator
+records findings, decisions and the exact commit that each Reviewer inspected.
 
-## 4. Who writes what (the routing table)
+## 4. Choose the models
 
-Work is routed by **the riskiest thing the diff touches**:
+The [setup wizard](adopt.py) asks who coordinates the work, who designs high-stakes changes, and
+who writes and reviews each kind of code. The [default routes](README.md#choose-a-model-for-each-job)
+use Claude Opus for planning, coordination and UI. Codex uses GPT-6.3 Astra for backend work,
+mechanical edits and UI review. GPT-6.2 Sol is an optional OpenAI alternative.
 
-- **Frontend / UI / visual** → **Claude (Opus 5.5)**. Reviewed by **Codex**.
-- **High-stakes backend** (money-path, auth, migrations, anything expensive to get wrong) →
-  **Codex GPT-6.2 Astra** (`gpt-6.2-astra`). Reviewed by **Claude**.
-- **Routine backend / glue** → **Codex GPT-6.2 Sol** (`gpt-6.2-sol`). Reviewed by **Claude**.
-- **Pure boilerplate** (renames, config, codegen, zero logic) → **Codex Sol** at low effort. Light
-  Claude pass, or skip review entirely.
-- **Docs / comments** → whoever; no review needed.
+**Example with Google.** Choose Neon for frontend work and Astra for frontend review. Choose
+Astra for high-stakes backend work and Neon for its review. You can keep Claude as coordinator,
+or select Neon or Astra for that job too. Start Antigravity in the assigned worktree, choose
+Gemini 4 Neon at the specified effort and give it the role prompt from `AGENTS.md`. Check that
+it reports the intended model, worktree, axis and SHA. A Neon agent in another session still
+belongs to Google and cannot review a Neon implementation.
 
-A diff that spans UI *and* high-stakes logic gets **split** into two pieces so each half is authored by
-the right vendor. If it can't be split, the high-stakes half wins and Codex takes it.
+Split a change that spans UI and high-stakes logic. If the parts cannot be separated, the
+high-stakes route governs. The human gate follows the risk even when the models change.
 
-## 5. The policy file (and the optional pointer)
+## 5. Where instructions live
 
-- **`AGENTS.md`** — the single source of truth. Both tools read it natively: Codex always has, and
-  Claude Code does from v2.1.277. Both also pick up nested `AGENTS.md` files in subdirectories, which
-  is how a subtree gets stricter rules.
-- **`CLAUDE.md`** — *optional*. Claude Code reads `CLAUDE.md` **instead of** `AGENTS.md` when both
-  exist, so if your repo has (or needs) a `CLAUDE.md`, make it a thin pointer that imports `AGENTS.md`
-  via `@AGENTS.md` and holds **no policy of its own** — that way the two can never drift. You also want
-  the pointer if anyone runs Claude Code older than v2.1.277.
+- `AGENTS.md` holds the project gates, model choices, dispatch instructions and merge policy.
+  Check nested policies before editing a subtree.
+- `agent-roles/` holds three shared contracts. Each role gets its contract plus the inputs for
+  this issue. The Claude subagents in `.claude/agents/` point to these same files.
+- `CLAUDE.md`, if present, imports `@AGENTS.md`. Antigravity reads `AGENTS.md` alongside
+  `GEMINI.md` and workspace rules. Check those files for conflicts. When you open the root,
+  Antigravity skips discovery in subdirectories. See [Google's discovery rules](https://antigravity.google/docs/customization-discovery/).
 
-Some rules are tool-specific and tagged **Claude Code:** or **Codex:** in `AGENTS.md` — each agent
-follows only its own tag and ignores the other's.
+## 6. Set up a project
 
-## 6. Setting it up (first time)
+Follow the [quick start](README.md#quick-start) in an isolated project worktree. Use the
+[setup prompt](SETUP_PROMPT.md) for an existing policy. Check that the project gates match CI,
+that the base ref and issue links match the project, and that each selected client loads the policy.
+For example, ask each client “Who reviews a change to our login service? Which gates apply?”
+Compare the answers with the installed table and the project's definition of high stakes.
 
-1. **Prereqs.** Install Claude Code (v2.1.277+) and, inside it, the Codex plugin:
-   `/plugin marketplace add openai/codex-plugin-cc`, `/plugin install codex@openai-codex`, then
-   `/codex:setup` to log in. Confirm Codex responds. Install the `tdd` skill both engineers use:
-   `npx skills add https://github.com/mattpocock/skills --skill tdd`.
-2. **Drop in the template.** Copy `AGENTS.template.md` → `AGENTS.md` at your repo root, and copy
-   `templates/` in as-is (`cp -R templates/. <your-repo>/`) for the role files. Only if the repo
-   already has a `CLAUDE.md`, add `@AGENTS.md` to it (or use `CLAUDE.template.md`).
-3. **Fill the placeholders** (or better — hand the templates plus `SETUP_PROMPT.md` to a Claude session
-   running inside the repo and let it do steps 2–4 for you). You supply:
-   - `{{HIGH_STAKES_DOMAIN}}` — your money-path / high-blast-radius area.
-   - `{{TASK_TRACKER}}` — where issues live.
-   - `{{TEST_CMD}}` / `{{INTEGRATION_CMD}}` / `{{LINT_CMD}}` — the commands an Engineer must pass.
-4. **Verify the Codex dispatch command resolves** on the machine that'll run it (the plugin cache path
-   in the "Model routing" section).
-5. **Delete the `> Placeholder key` block** from `AGENTS.md` once filled in.
-6. **Sanity check:** ask Claude to summarize the routing rules back to you. If it can, the files loaded
-   correctly.
-
-## 7. A normal day (two walkthroughs)
+## 7. A normal day with the default routes
 
 **Small change** (fix a typo'd label, tweak a query):
 1. You describe the change to Claude.
 2. Claude routes it (UI → it builds; backend → it dispatches Codex), test-first, in a worktree.
-3. **One** cross-vendor review pass. Fix findings or file them.
+3. Review the full change. Fix or file findings. Review any fixes as deltas.
 4. CI green → squash-merge → issue closed. Done.
 
 **High-stakes change** (touches `{{HIGH_STAKES_DOMAIN}}`):
 1. **Architect** (Claude, read-only) confirms the root cause and writes a design doc.
 2. **Engineer** (Codex Astra) implements it with the `tdd` skill: one slice at a time at the seams the
    design names, red test first, watch it fail, then make it pass. It runs the full suite +
-   integration + lint, opens a PR, and reports its evidence.
+   integration (if configured) + lint, opens a PR, and reports its evidence.
 3. **Reviewers** (fresh Claude, one per axis: correctness, spec, standards) review the *entire* diff
    in round 1 and report findings. Each later round reviews only the fix commits since the last
    round: it checks every fix actually fixed its finding, then looks for new problems the fixes
@@ -140,21 +125,9 @@ follows only its own tag and ignores the other's.
 ## 9. When *not* to use the full pattern
 
 - Solo throwaway scripts, spikes, or scratch work — the ceremony isn't worth it.
-- Repos with only one AI tool available — cross-vendor review can't happen, so simplify instead of
+- Repos with only one model vendor available — cross-vendor review can't happen, so simplify instead of
   faking it.
 - Pure docs/comment changes — no review needed.
 
 Scale the process to the risk. The staged pipeline is for the scary stuff; a one-line CSS fix gets one
 quick review and ships.
-
-## 10. Files in this repo
-
-- `README.md` — the repo landing page: what this is and how to get started fast.
-- `AGENTS.template.md` → copy to `AGENTS.md` in your repo — the canonical policy. Edit this one.
-- `templates/` → copied into your repo as-is: the role contracts (`agent-roles/`) both vendors follow,
-  and the Claude Code subagents (`.claude/agents/`) for Architect, Engineer and Reviewer.
-- `CLAUDE.template.md` → *optional* `CLAUDE.md` pointer, only if your repo needs a `CLAUDE.md`. Don't put
-  policy here.
-- `SETUP_PROMPT.md` — hand this to an LLM inside the target repo to do the setup for you.
-- `GUIDE.md` — this guide.
-- `LICENSE` — MIT.
