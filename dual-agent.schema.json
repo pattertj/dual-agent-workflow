@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dual-agent-workflow project configuration, schema 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "workflow", "gates"],
+  "$defs": {
+    "text": {"type": "string", "pattern": "^(?!.*(?:\\{\\{|\\}\\}))(?=.*\\S)[^\\r\\n]+$"},
+    "model": {"enum": ["astra", "sol", "opus", "neon"]},
+    "alternatives": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/model"}}
+  },
+  "properties": {
+    "schema": {"type": "integer", "const": 1},
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["high_stakes", "tracker"],
+      "properties": {
+        "high_stakes": {"$ref": "#/$defs/text"},
+        "tracker": {"$ref": "#/$defs/text"},
+        "base_branch": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$", "default": "main"},
+        "profile": {"enum": ["lightweight", "standard", "strict"], "default": "standard"}
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test", "lint"],
+      "properties": {
+        "test": {"$ref": "#/$defs/text"},
+        "integration": {"$ref": "#/$defs/text"},
+        "lint": {"$ref": "#/$defs/text"}
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orchestrator": {"$ref": "#/$defs/model", "default": "opus"},
+        "architect": {"$ref": "#/$defs/model", "default": "opus"},
+        "frontend": {"$ref": "#/$defs/model", "default": "opus"},
+        "frontend_reviewer": {"$ref": "#/$defs/model", "default": "astra"},
+        "high_stakes": {"$ref": "#/$defs/model", "default": "astra"},
+        "high_stakes_reviewer": {"$ref": "#/$defs/model", "default": "opus"},
+        "backend": {"$ref": "#/$defs/model", "default": "astra"},
+        "backend_reviewer": {"$ref": "#/$defs/model", "default": "opus"},
+        "mechanical": {"$ref": "#/$defs/model", "default": "astra"},
+        "mechanical_reviewer": {"$ref": "#/$defs/model", "default": "opus"}
+      }
+    },
+    "fallbacks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": {"$ref": "#/$defs/alternatives"},
+        "high_stakes": {"$ref": "#/$defs/alternatives"},
+        "backend": {"$ref": "#/$defs/alternatives"},
+        "mechanical": {"$ref": "#/$defs/alternatives"}
+      }
+    }
+  }
+}

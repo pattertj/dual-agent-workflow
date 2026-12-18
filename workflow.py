@@ -15,7 +15,7 @@ from diagnostics import doctor
 from review import run_review
 from policy import PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
 
-VERSION = "0.7.0"
+VERSION = "1.0.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
@@ -56,8 +56,11 @@ def load_state(data):
         raise ValueError("invalid installed version")
     if tuple(map(int, version.split("."))) > tuple(map(int, VERSION.split("."))):
         raise ValueError("upgrade daw before updating a newer installation")
-    if state["files"].keys() - MANAGED:
-        raise ValueError("unexpected file in installation manifest")
+    if state["files"].keys() - MANAGED or "AGENTS.md" not in state["files"]:
+        raise ValueError("unexpected or missing file in installation manifest")
+    for checksum in state["files"].values():
+        if not isinstance(checksum, str) or not re.fullmatch("[0-9a-f]{64}", checksum):
+            raise ValueError("invalid checksum in installation manifest")
     return state["files"]
 
 

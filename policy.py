@@ -102,7 +102,7 @@ def validate(config):
         if not isinstance(data, dict) or data.keys() - keys:
             raise ValueError(f"invalid settings in [{section}]. Expected {sorted(keys)}")
         for key, value in data.items():
-            if (not isinstance(value, str) or not value.strip() or len(value.splitlines()) != 1
+            if (not isinstance(value, str) or not value.strip() or "\n" in value or "\r" in value
                     or "{{" in value or "}}" in value):
                 raise ValueError(f"expected single-line text for {section}.{key}")
     workflow = config["workflow"]
@@ -123,7 +123,6 @@ def validate(config):
             review = models.setdefault(key + "_reviewer", reviewer)
             if vendor(review) == vendor(author):
                 raise ValueError(f"{key} reviewer must use a different vendor")
-
 
     fallbacks = config.setdefault("fallbacks", {})
     if not isinstance(fallbacks, dict):

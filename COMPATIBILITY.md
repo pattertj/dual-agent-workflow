@@ -1,0 +1,60 @@
+# Configuration and upgrades
+
+## Version 1 contract
+
+Use Python 3.11 or later. The CLI reads UTF-8 TOML with `schema = 1`.
+The [schema for editors](dual-agent.schema.json) describes the structure, keys and defaults.
+The [project configuration](.dual-agent.toml) is a complete working example.
+
+| Section | Required values | Optional values |
+|---|---|---|
+| `workflow` | `high_stakes`, `tracker` | `base_branch` defaults to main, `profile` defaults to standard |
+| `gates` | `test`, `lint` | Omit `integration` when the full suite includes it |
+| `models` | None | Coordinator, planner and work-type assignments listed in the schema |
+| `fallbacks` | None | Ordered arrays of reviewer aliases per work type |
+
+Use nonempty single-line strings for project details and commands. Reserve double braces for
+template substitutions. The CLI checks vendor independence after it applies defaults. If a new
+Engineer conflicts with a default reviewer, set the corresponding reviewer too. Fallback lists
+exclude the primary reviewer and the Engineer's vendor. The [routing guide](README.md#profiles-and-fallbacks)
+describes selection when other vendors contribute to a change.
+
+Version 1.x accepts schema 1 settings and preserves the original TOML, including comments.
+New optional keys may require a newer CLI. Unknown keys, unsupported schemas and locks from
+newer releases fail before installation. Model aliases are stable settings. Model IDs and
+generated instructions can change across releases. Review the diff before upgrading.
+
+## Upgrade procedure
+
+1. Start on a clean project branch. Keep a copy of any untracked project instructions.
+2. Select the starting point in the table below.
+3. Run the new release's `daw diff` in the project. Review the policy, role and provider changes.
+4. Resolve any conflicts. Save local additions in a separate project file or subtree policy.
+   Restore managed files from the previous installation after saving custom edits. For a custom
+   merge, keep both versions and follow [the guided merge](SETUP_PROMPT.md).
+5. Run `daw update`. Confirm the file list. Run `daw doctor` to check client access.
+6. Run `daw diff` again. A clean comparison exits with status 0.
+7. Review and commit the policy, roles, project settings and lock together.
+
+| Starting point | Preparation |
+|---|---|
+| Before v0.4.0 or hand-edited policies | Generate into an empty directory with `daw init`. Compare and merge project-specific rules first. |
+| v0.4.0 wizard | Run `daw init` from [v0.5.0](https://github.com/pattertj/dual-agent-workflow/releases/tag/v0.5.0) with the original answers. Confirm identical files and commit the new settings and lock. |
+| v0.5.0 | Upgrade directly. Existing choices use the standard profile with no fallbacks. |
+| v0.6.0 or v0.7.0 | Upgrade directly. Preserve profile and fallback choices. Update any optional review workflow separately. |
+| v1.x | Use a release at least as recent as the installed lock. |
+
+The lock records SHA-256 checksums of managed files. An edit blocks replacement or removal.
+A missing file can be regenerated. The CLI serializes installation and restores completed writes
+if a later write fails. After an interrupted process, check for a live installer and inspect the
+Git diff before removing a stale `.dual-agent.installing` file. To roll back, restore the previous
+project commit and use its matching CLI release.
+
+## Release checks for maintainers
+
+1. Bump `VERSION` in `workflow.py`, the verifier ref in `examples/review.yml` and the changelog.
+2. Run `python3 -B -m unittest discover -v` from a clone with full release history.
+   The compatibility tests install pinned releases in temporary directories and upgrade each to HEAD.
+3. Check the reference installation and worked PR in CI. Merge the release PR after checks pass.
+4. Publish a GitHub release at the merged commit with the matching changelog section.
+5. Verify the remote tag, release and milestone against that commit.

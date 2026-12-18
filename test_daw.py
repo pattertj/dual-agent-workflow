@@ -88,3 +88,41 @@ class Project(unittest.TestCase):
             ordinary = json.loads(self.daw("route", "backend"))
             self.assertEqual(ordinary["human_approval"], profile == "strict")
             self.assertEqual(len(ordinary["axes"]), {"lightweight": 1, "standard": 2, "strict": 3}[profile])
+
+    def test_unsupported_versions_and_unknown_fields_do_not_write(self):
+        for bad in (CONFIG.replace("schema = 1", "schema = 2"), CONFIG + 'fronend = "sol"\n'):
+            self.config.write_text(bad)
+            self.daw("init", "--yes", expected=2)
+            self.assertFalse(self.policy.exists())
+        self.config.write_text(CONFIG)
+        self.daw("init", "--yes")
+        original = self.policy.read_bytes()
+        lock = self.root / ".dual-agent.lock"
+        lock.write_text('{"version":"99.0.0","files":{}}')
+        self.assertIn("newer", self.daw("update", "--yes", expected=2))
+        self.assertEqual(self.policy.read_bytes(), original)
+
+    def test_removed_provider_and_upgrade_conflict(self):
+        self.daw("init", "--yes")
+        guide = self.root / "agent-workflow/providers/antigravity.md"
+        guide.write_text("project instructions")
+        self.config.write_text(CONFIG.replace("neon", "opus"))
+        self.daw("update", "--yes", expected=2)
+        self.assertEqual(guide.read_text(), "project instructions")
+        self.assertIn("gemini-4-neon", (self.root / "agent-workflow/routing.md").read_text())
+        guide.unlink()
+        self.daw("update", "--yes")
+        self.assertFalse(guide.exists())
+        self.assertIn("match", self.daw("diff"))
+
+    def test_doctor_checks_model_listing(self):
+        self.daw("init", "--yes")
+        for tool in ["agy", "codex", "claude"]:
+            path = self.root / tool
+            path.write_text("#!/bin/sh\necho '{\"loggedIn\": true}'\n")
+            path.chmod(0o755)
+        result = self.daw("doctor", PATH=str(self.root), expected=1)
+        self.assertIn("FAIL gemini-4-neon", result)
+        (self.root / "agy").write_text("#!/bin/sh\necho 'Gemini 4 Neon'\n")
+        result = self.daw("doctor", PATH=str(self.root))
+        self.assertIn("OK   gemini-4-neon", result)

@@ -31,13 +31,18 @@ def check_client(client, models):
             ok = json.loads(status.stdout)["loggedIn"] is True
         except (ValueError, KeyError, TypeError):
             print("WARN claude login unknown. Check claude auth status.")
+            return True
     if not ok:
         print(f"FAIL {client} access check failed. Run {client} {' '.join(command)}.")
         return False
     print(f"OK   {client} status check")
     for model in models:
         model_id = MODELS[model][1]
-        if client == "agy" and (model_id in status.stdout.lower() or "gemini 4 neon" in status.stdout.lower()):
+        if client == "agy":
+            listing = status.stdout.lower()
+            if model_id not in listing and "gemini 4 neon" not in listing:
+                print(f"FAIL {model_id} missing from agy models. Verify access or change the route.")
+                return False
             print(f"OK   {model_id} listed")
         else:
             print(f"WARN verify {model_id} and effort in the {client} model picker")
