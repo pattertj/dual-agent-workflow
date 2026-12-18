@@ -43,7 +43,7 @@ from the desired release. Both install commands accept `--yes` with a saved conf
 Setup and upgrades also report diagnostics. Run `daw doctor` separately for a nonzero exit on
 failed checks. Warnings indicate manual checks, including model access where login alone is insufficient.
 
-For an existing v0.4.0 installation, run `daw init` with matching choices to adopt identical files.
+For an existing v0.4.0 installation, first use `daw init` from [v0.5.0](https://github.com/pattertj/dual-agent-workflow/releases/tag/v0.5.0) with matching choices to adopt identical files.
 If files conflict, generate into an empty directory and compare before merging. Save project-specific
 instructions in a separate file or nested policies. Use the [guided merge](SETUP_PROMPT.md) for
 custom policies. Local edits to a managed file block replacement until reconciled.
@@ -102,17 +102,42 @@ Install the [tdd skill](https://github.com/mattpocock/skills) for the tools that
 `npx skills add https://github.com/mattpocock/skills --skill tdd`. Confirm each Engineer can load it.
 
 In a fresh session for each selected tool, ask it to list the project gates, the frontend and
-high-stakes pairs, and the final-SHA approval rule. Compare its answers with `AGENTS.md`.
+high-stakes pairs, and the final-SHA approval rule. Compare with `AGENTS.md` and `agent-workflow/routing.md`.
 
-## Manual setup
+## Profiles and fallbacks
 
-1. Copy [AGENTS.template.md](AGENTS.template.md) to the target root as `AGENTS.md`.
-2. Replace `{{HIGH_STAKES_DOMAIN}}`, `{{TASK_TRACKER}}`, `{{TEST_CMD}}`, `{{INTEGRATION_CMD}}` and
-   `{{LINT_CMD}}`. Remove the integration bullet if there is no separate tier.
-3. Edit **Models** using the full IDs from the [setup prompt](SETUP_PROMPT.md).
-4. Copy [templates/agent-roles/](templates/agent-roles/) to `agent-roles/`. For Claude Code also
-   copy [templates/.claude/agents/](templates/.claude/agents/) to `.claude/agents/`. Merge any
-   existing files by hand. Verify the tools as above.
+Set `profile` in `[workflow]` or choose it in `daw init`. The legacy wizard uses standard.
+Every profile requires the Architect, all three review axes and human approval on the final
+SHA for high-stakes work. Strict extends approval to every change.
+
+| Profile | Ordinary work | Other planning |
+|---|---|---|
+| `lightweight` | Correctness | Optional |
+| `standard` (default) | Correctness plus spec when available | Optional |
+| `strict` | Correctness, spec and standards | Required for features |
+
+Outside strict mode, mechanical work gets correctness only. Docs, comments and zero-logic
+boilerplate are exempt. Each required review uses a fresh reviewer from another vendor.
+
+Configure ordered alternatives in the project file. For example, with the default backend
+Engineer (Astra) and Reviewer (Opus):
+
+```toml
+[fallbacks]
+backend = ["neon"]
+```
+
+Run `daw route backend --unavailable opus` from the project root. The JSON gives the selected
+reviewer, skipped models and reasons, axes and human gate. Pass `--author MODEL` for each
+additional author, `--unavailable MODEL` for each outage and `--no-spec` when appropriate.
+A route fails if all choices conflict or are unavailable. Record the output with the review.
+The command selects a reviewer. The orchestrator performs the dispatch.
+
+## Existing policies
+
+Generate the files in an empty directory for a manual merge. Start with the [setup prompt](SETUP_PROMPT.md).
+The root policy links to `agent-workflow/` for routing, review, merge and selected providers.
+Keep the shared roles and any selected Claude subagents alongside it.
 
 See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pipeline.
 
@@ -128,7 +153,7 @@ See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pi
 5. **Reviewers report everything, on separate axes** (correctness / spec / standards), with no
    confidence floor or word cap, and classify severity afterwards. Filtering is the orchestrator's job.
 6. **The review loop exits when every finding is fixed-or-filed**, not when the verdict says "approve."
-7. **Human approval on the final SHA is required only for the high-stakes path.**
+7. **Human approval on the final SHA is required for high-stakes work and every strict-profile change.**
 8. **Work isn't done until `git push` succeeds.**
 
 ## Status

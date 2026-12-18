@@ -11,6 +11,17 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- Choose lightweight, standard or strict review during setup. High-stakes work retains the Architect, three review axes and human approval.
+- Configure ordered reviewer fallbacks. Run `daw route` to check availability exclusions and author independence.
+
+### Changed
+
+- **Upgrade:** Run `daw diff` and `daw update` to move detailed instructions to `agent-workflow/`. Existing configuration defaults to standard. Only selected providers get dispatch files.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
@@ -139,7 +150,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.2.0...v0.3.0

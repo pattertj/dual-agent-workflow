@@ -39,7 +39,7 @@ review) and *up* for risky ones (a full staged pipeline + human sign-off).
 | **Architect** | The Planning model | Traces risky changes, confirms the cause and defines a test plan. Read-only. |
 | **Engineer** | The model assigned to the work type | Implements the change test-first in an isolated worktree. |
 | **Reviewer** | A different vendor from every author | Reviews one axis, reports findings, never edits. |
-| **Human** | You | Approve the final SHA on high-stakes changes. |
+| **Human** | You | Approve the final SHA for high stakes and all strict changes. |
 
 Start a new Reviewer session for each axis and round. The Engineer applies the fixes. The orchestrator
 records findings, decisions and the exact commit that each Reviewer inspected.
@@ -54,7 +54,7 @@ mechanical edits and UI review. GPT-6.2 Sol is an optional OpenAI alternative.
 **Example with Google.** Choose Neon for frontend work and Astra for frontend review. Choose
 Astra for high-stakes backend work and Neon for its review. You can keep Claude as coordinator,
 or select Neon or Astra for that job too. Start Antigravity in the assigned worktree, choose
-Gemini 4 Neon at the specified effort and give it the role prompt from `AGENTS.md`. Check that
+Gemini 4 Neon at the specified effort and give it the prompt from `agent-workflow/routing.md`. Check that
 it reports the intended model, worktree, axis and SHA. A Neon agent in another session still
 belongs to Google and cannot review a Neon implementation.
 
@@ -63,7 +63,7 @@ high-stakes route governs. The human gate follows the risk even when the models 
 
 ## 5. Where instructions live
 
-- `AGENTS.md` holds the project gates, model choices, dispatch instructions and merge policy.
+- `AGENTS.md` holds the gates and links to `agent-workflow/` for routes, dispatch, review and merge.
   Check nested policies before editing a subtree.
 - `agent-roles/` holds three shared contracts. Each role gets its contract plus the inputs for
   this issue. The Claude subagents in `.claude/agents/` point to these same files.
@@ -97,7 +97,7 @@ Compare the answers with the installed table and the project's definition of hig
    round: it checks every fix actually fixed its finding, then looks for new problems the fixes
    introduced. Codex fixes them. Repeat
    with a **new** reviewer each round until every finding is **fixed or filed**.
-4. **You approve the final commit SHA.** (This human gate applies *only* to high-stakes work.)
+4. **You approve the final commit SHA.** (Strict also requires approval for ordinary work.)
 5. Merge, close the issue, clean up the worktree.
 
 ## 8. The rules people trip over
@@ -127,7 +127,7 @@ Compare the answers with the installed table and the project's definition of hig
 - Solo throwaway scripts, spikes, or scratch work — the ceremony isn't worth it.
 - Repos with only one model vendor available — cross-vendor review can't happen, so simplify instead of
   faking it.
-- Pure docs/comment changes — no review needed.
+- Docs and comments outside strict mode can skip review.
 
 Scale the process to the risk. The staged pipeline is for the scary stuff; a one-line CSS fix gets one
 quick review and ships.

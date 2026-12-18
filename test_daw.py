@@ -44,7 +44,7 @@ class Project(unittest.TestCase):
 
     def test_preview_update_and_conflict(self):
         self.daw("init", "--yes")
-        self.assertIn("origin/develop", self.policy.read_text())
+        self.assertIn("origin/develop", (self.root / "agent-workflow/merge.md").read_text())
         self.config.write_text(CONFIG.replace("make test", "test-all"))
         self.assertIn("+", self.daw("diff", expected=1))
         self.assertIn("make test", self.policy.read_text())
@@ -64,3 +64,27 @@ class Project(unittest.TestCase):
         self.assertIn("tdd", output)
         (self.root / "agent-roles/reviewer.md").unlink()
         self.assertIn("agent-roles/reviewer.md", self.daw("doctor", expected=1, **env))
+
+    def test_profiles_modules_and_fallback(self):
+        self.config.write_text(CONFIG.replace("[workflow]", '[workflow]\nprofile = "lightweight"')
+                               + '\n[fallbacks]\nbackend = ["neon"]\n')
+        self.daw("init", "--yes")
+        routing = (self.root / "agent-workflow/routing.md").read_text()
+        self.assertIn("lightweight", routing)
+        self.assertIn("gemini-4-neon", routing)
+        self.assertLess(len(self.policy.read_text().splitlines()), 100)
+        self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
+        self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
+        self.config.write_text(self.config.read_text().replace('["neon"]', '["sol"]'))
+        self.assertIn("vendor", self.daw("diff", expected=2))
+
+    def test_strict_and_high_risk_controls(self):
+        import json
+        for profile in ("lightweight", "standard", "strict"):
+            self.config.write_text(CONFIG.replace("[workflow]", f'[workflow]\nprofile = "{profile}"'))
+            high = json.loads(self.daw("route", "high_stakes"))
+            self.assertTrue(high["human_approval"])
+            self.assertEqual(high["axes"], ["correctness", "spec", "standards"])
+            ordinary = json.loads(self.daw("route", "backend"))
+            self.assertEqual(ordinary["human_approval"], profile == "strict")
+            self.assertEqual(len(ordinary["axes"]), {"lightweight": 1, "standard": 2, "strict": 3}[profile])

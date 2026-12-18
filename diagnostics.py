@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from policy import MODELS, ROUTES, vendor
+from policy import MODELS, ROUTES, selected_models, vendor
 
 CLIENTS = {"OpenAI": "codex", "Anthropic": "claude", "Google": "agy"}
 
@@ -55,7 +55,7 @@ def doctor(root, config, current):
     engineers = {vendor(models[key]) for key, _, _, _, reviewer, _ in ROUTES if reviewer}
     success = current
     for provider, client in CLIENTS.items():
-        selected = sorted({model for model in models.values() if vendor(model) == provider})
+        selected = sorted({model for model in selected_models(config) if vendor(model) == provider})
         if not selected:
             continue
         if not check_client(client, selected):

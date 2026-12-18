@@ -1,8 +1,7 @@
 # Adopt dual-agent-workflow in an existing project
 
 Open the target project's isolated worktree in Claude Code, Codex or Antigravity. Give the agent
-the path to a local copy of this repository, or attach `AGENTS.template.md`, `CLAUDE.template.md`
-and the entire `templates/` tree, including hidden `.claude/agents/`. Paste the text below.
+a checkout of this repository, including the CLI and hidden `.claude/agents/` templates. Paste the text below.
 
 ---
 
@@ -21,7 +20,9 @@ Cite where you found them. Ask about gaps and conflicting rules. Do not invent c
 Show this table **before writing files**. Offer to accept all defaults or change individual cells.
 Ask which tools and models are available. Let me choose the orchestrator, Architect, and the Engineer
 and Reviewer independently for each work type. Preserve existing project choices as proposals on
-upgrades. Record my decisions in the **Models** table of the target `AGENTS.md`.
+upgrades. Ask for a profile (lightweight, standard or strict) and ordered fallback reviewers.
+Save my choices in `.dual-agent.toml`. Run `daw init` or preview existing settings with `daw diff`.
+Use the generated routing table in `agent-workflow/routing.md`.
 
 | Work | Model | Reviewer |
 |---|---|---|
@@ -41,11 +42,11 @@ upgrades. Record my decisions in the **Models** table of the target `AGENTS.md`.
 
 Keep the effort columns. Require a different vendor for each Engineer/Reviewer pair. A model
 switch within one vendor never qualifies. If a choice conflicts or a model is unavailable, explain
-which row needs a replacement and ask me to select it. Keep the human gate tied to risk.
+which row needs a replacement and ask me to select it. Strict requires human approval for all changes. Every profile requires it for high-stakes work.
 
 ## 3. Merge the policy
 
-- Compare `AGENTS.template.md` with the root policy. Show me a merge plan for conflicting
+- Compare generated files including `agent-workflow/` with existing instructions. Show me a merge plan for conflicting
   instructions, gates or role files. Preserve project-specific rules and stricter subtree rules.
   Reconcile the base branch, tracker, issue references, push and merge procedure with this project.
 - Fill `{{HIGH_STAKES_DOMAIN}}`, `{{TASK_TRACKER}}`, `{{TEST_CMD}}`, `{{INTEGRATION_CMD}}` and
