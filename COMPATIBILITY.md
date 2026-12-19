@@ -24,6 +24,21 @@ New optional keys may require a newer CLI. Unknown keys, unsupported schemas and
 newer releases fail before installation. Model aliases are stable settings. Model IDs and
 generated instructions can change across releases. Review the diff before upgrading.
 
+## Upgrade to 1.2
+
+Schema 1 and the v1.1 review format still work. Existing records retain PR-wide vendor
+exclusions. The verifier infers the axis for each fixed ID. Keep the PR-level `authors` list.
+Optional round `authors` must cover every round and their union must match the PR list.
+Use `polish_only: true` only with available Git history and the [documented limits](templates/agent-workflow/review.md#polish-in-a-reviewed-pr).
+The orchestrator exception requires both fields. Older verifiers cannot enforce these rules.
+
+For managed installs preview `daw diff` and run `daw update`. For a hand merge, update
+the root author rule, routing, review, merge checklist and both applicable reviewer contracts.
+Route only blocking fixes to their original axes. Send advisory IDs to correctness. Add PR
+claim and documentation checks. Preserve local gates and model choices. Update any copied
+[GitHub workflow](examples/review.yml) separately, including the verifier pin and the isolated
+history checkout. Use the ordinary Engineer route until the new verifier is available.
+
 ## Review settings
 
 Version 1.1 adds optional `[review]` and `[review.high_stakes]` tables to schema 1.

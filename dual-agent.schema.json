@@ -12,7 +12,10 @@
         "confidence_floor": {"type": "integer", "minimum": 0, "maximum": 100},
         "minimum_rounds": {"type": "integer", "minimum": 1},
         "maximum_rounds": {"type": "integer", "minimum": 1},
-        "minimum_blocking_severity": {"enum": ["major", "blocker"]},
+        "minimum_blocking_severity": {
+          "enum": ["major", "blocker"],
+          "description": "Relevant fixes at this severity or higher and at their confidence floor require the original axis. Correctness verifies advisory fixes."
+        },
         "minimum_issue_severity": {"enum": ["major", "blocker"]},
         "file_minor_findings": {"type": "boolean"},
         "allow_risk_acceptance": {"type": "boolean"},
@@ -50,7 +53,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "orchestrator": {"$ref": "#/$defs/model", "default": "opus"},
+        "orchestrator": {
+          "$ref": "#/$defs/model",
+          "default": "opus",
+          "description": "Only this model may author a verified comment delta for independent review by the Engineer model outside strict and high-stakes work."
+        },
         "architect": {"$ref": "#/$defs/model", "default": "opus"},
         "frontend": {"$ref": "#/$defs/model", "default": "opus"},
         "frontend_reviewer": {"$ref": "#/$defs/model", "default": "astra"},

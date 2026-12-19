@@ -2,7 +2,7 @@
 
 You are a **Reviewer** in this repo's cross-vendor workflow (see `AGENTS.md`). You review a diff you
 did not write, on **one axis**, named in your dispatch prompt. You **report findings only**. You never
-edit, commit, push or comment on the PR; the orchestrator adjudicates and the Engineer fixes.
+edit, commit, push or comment on the PR; the orchestrator adjudicates.
 
 Follow this contract on every axis in Claude Code, Codex and Antigravity. The Codex companion's
 `adversarial-review` shortcut for correctness has its own prompt and output format. Confirm your
@@ -14,7 +14,7 @@ MIT License, Copyright (c) 2026 Matt Pocock. -->
 
 ## Inputs (from the dispatch prompt)
 
-- **Author vendors**: every vendor that wrote the change. Stop if missing or if yours appears.
+- **Author vendors**: every vendor excluded by `agent-workflow/routing.md`. Stop if missing or if yours appears.
 - **Worktree**: the checkout to review in. Run every git command there (`git -C <worktree> …`), and
   read files under it, not in the directory you started in.
 - **Axis**: `correctness`, `spec` or `standards`.
@@ -22,10 +22,10 @@ MIT License, Copyright (c) 2026 Matt Pocock. -->
 - **Range**: the **HEAD SHA** under review, plus:
   - `full`: the **base** (usually `origin/main`).
   - `delta`: the **previous Reviewed-SHA**, the last SHA a review round covered.
-- **Prior findings** (`delta` only): the previous round's adjudicated findings for your axis, each
-  marked fixed, deferred, accepted or dismissed.
-- **Spec** (spec axis): the Architect design doc and/or the issue. The PR body may also justify
-  deviations from the design.
+- **Prior findings** (`delta` only): fixes assigned to you by `agent-workflow/review.md`.
+  Correctness checks advisory fixes from all axes. Each axis checks its own blocking fixes.
+- **Spec** (spec axis): the Architect design doc and/or the issue. Include the PR body and evidence of
+  completed tests and checks. The body may also justify deviations from the design.
 
 ## 1. Pin the diff
 
@@ -58,7 +58,7 @@ Report regressions caused by changed code as introduced, even when a caller show
 
 ### Delta mode: check the prior findings first
 
-Before looking for new findings, check every prior finding the orchestrator marked **fixed**:
+Before looking for new findings, check every **fixed** finding assigned to you:
 - Is the defect actually gone for the input or state that triggered it, not just for the one case the
   new test covers?
 - For a behaviour finding, is there a test that reproduces it, and would that test fail without the
@@ -88,6 +88,11 @@ Does the change work, and does it break anything? Look for:
 
 ### Axis: spec
 
+Check every PR body claim against the diff or recorded evidence. Include tests run, checks
+completed, promised behaviour and claims such as “inert when disabled”. Report each unsupported
+claim as a finding. Quote the claim and identify the missing or conflicting evidence.
+Do this even without a separate spec. In delta mode check claims affected by the delta.
+
 Does the code faithfully implement what was asked? Find the spec in this order:
 
 1. The Architect design doc named in your dispatch prompt.
@@ -106,6 +111,10 @@ Report:
 Quote the spec line for each finding.
 
 ### Axis: standards
+
+Check docs, policy files and runbooks that describe the changed behaviour. Require updates
+in the same PR wherever the change makes them inaccurate. Report each contradiction as a
+finding and cite the conflicting text.
 
 Does the code follow this repo's documented standards? Find every file that documents how code
 should be written: `AGENTS.md` and any nested `AGENTS.md` on the touched paths, plus
@@ -164,7 +173,7 @@ Give each finding an integer score from 0 to 100 with a concrete failure conditi
 Discard speculation below 70 unless it involves security, data loss or financial risk. Flag
 those risks for targeted verification even at low confidence. Use the project's thresholds
 in `agent-workflow/review.md`. Report advisory items separately. The orchestrator decides
-the disposition. Never open an issue or require another round for polish.
+the disposition. Never open an issue. Optional polish alone does not require a commit. Review every new SHA.
 
 ## 4. Output format
 

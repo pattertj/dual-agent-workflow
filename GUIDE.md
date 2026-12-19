@@ -38,10 +38,10 @@ review) and *up* for risky ones (a full staged pipeline + human sign-off).
 | **Orchestrator** | Your selected coordinator | Plans the work, dispatches roles, and adjudicates findings. |
 | **Architect** | The Planning model | Traces risky changes, confirms the cause and defines a test plan. Read-only. |
 | **Engineer** | The model assigned to the work type | Implements the change test-first in an isolated worktree. |
-| **Reviewer** | A different vendor from every author | Reviews one axis, reports findings, never edits. |
+| **Reviewer** | A different vendor from every author in the review scope | Reviews one axis, reports findings, never edits. |
 | **Human** | You | Approve the final SHA for high stakes and all strict changes. |
 
-Start a new Reviewer session for each axis and round. The Engineer applies the fixes. The orchestrator
+Start a new Reviewer session for each axis and round. The Engineer normally applies fixes. The orchestrator
 records findings, decisions and the exact commit that each Reviewer inspected.
 
 ## 4. Choose the models
@@ -104,12 +104,23 @@ Compare the answers with the installed table and the project's definition of hig
 
 - **Score confidence and impact separately.** A reproducible nit still needs no issue. A major
   defect needs a score of 85 to block ordinary standard work. See [review settings](README.md#review-thresholds-and-limits).
-- **Reviewers never edit.** The Engineer applies fixes. Each reviewer handles a single axis.
+- **Reviewers never edit.** Each reviewer handles one axis. Spec checks every PR body claim
+  against the diff or evidence, including checks run and conditions where behaviour stays
+  unchanged. Standards checks docs, policy files and runbooks for contradictions in the same PR.
+- **Route fixes by impact.** Each blocking fix needs its original axis. Keep `fixed` for
+  advisory changes and set `verified_by: correctness`. The next correctness reviewer checks
+  those IDs. A comment, prose or test-name delta alone needs correctness if no blocking fix
+  remains. Check that executable lines, directives and test selection stay unchanged.
+- **Keep author independence.** Exclude all authors across the PR except for the
+  [verified comment case](README.md#polish-and-author-independence). On ordinary, non-strict
+  work the orchestrator can reword Python comments alone. Record authors on all rounds.
+  A fresh session of the Engineer model checks that one commit from a different vendor.
+  Keep substantive edits, docs, test names and pending blocking fixes on the normal route.
 - **Record the decision.** Verify fixes, link approved deferrals and explain accepted risks and
   dismissals. A blocking dismissal requires counterevidence.
 - **Fresh reviewer every round.** Re-using the same reviewer anchors it to its earlier take. New one
   each time.
-- **Only round 1 sees the whole change.** Later rounds review just the fixes, so make round 1
+- **Only round 1 sees the whole change.** Later rounds review the complete delta, so make round 1
   thorough. Engineers add fixes as new commits rather than amending or rebasing mid-review, which
   keeps each delta small and readable.
 - **Everyone works in their own worktree.** Two agents in one checkout will clobber each other and leak
@@ -123,7 +134,8 @@ Compare the answers with the installed table and the project's definition of hig
 - Solo throwaway scripts, spikes, or scratch work — the ceremony isn't worth it.
 - Repos with only one model vendor available — cross-vendor review can't happen, so simplify instead of
   faking it.
-- Docs and comments outside strict mode can skip review.
+- Standalone ordinary docs and comments outside strict mode can skip review. A new SHA on
+  a reviewed PR always needs another delta.
 
 Scale the process to the risk. The staged pipeline is for the scary stuff; a one-line CSS fix gets one
 quick review and ships.

@@ -11,6 +11,20 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [1.2.0] - Unreleased
+
+### Review policy and verification
+
+- Correctness checks all advisory fixes in the next delta. Only blocking fixes require
+  their original axes. Keep fixed IDs and the final-SHA check after approval.
+- Allow an isolated orchestrator comment reword on ordinary, non-strict work with Git
+  verification, per-round authors and an independent correctness reviewer. Preserve
+  PR-wide independence for substantive changes and all high-stakes or strict work.
+- Check PR body claims against evidence on spec. Check docs, policy files and runbooks
+  against changed behaviour on standards.
+- Keep schema 1 and v1.1 review records. See the [upgrade notes](COMPATIBILITY.md#upgrade-to-12)
+  for manual merges and the optional GitHub verifier.
+
 ## [1.1.0] - 2026-12-18
 
 ### Review quality and convergence
@@ -189,7 +203,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.6.0...v0.7.0

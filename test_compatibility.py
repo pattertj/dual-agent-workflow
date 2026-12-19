@@ -13,6 +13,7 @@ from policy import MODELS, PROFILES, ROUTES, validate
 
 SOURCE = Path(__file__).resolve().parent
 RELEASES = {
+    "1.1.0": "ad4b3df284496d60b422fd420c7ee09dc5d08cb1",
     "1.0.0": "bc938450ff1b8c8e7bb86410136e91335f1811ae",
     "0.4.0": "5768df15041d179b631082be95f6e18c673bf3d5",
     "0.5.0": "e64e17a9a3bb11381f3003a515657d7330bc840d",
@@ -58,8 +59,8 @@ class Compatibility(unittest.TestCase):
         config = project / ".dual-agent.toml"
         answers = "payments\nGitHub\nmake test\nnone\nmake lint\n" + "\n" * 10 + "y\n"
 
-        def cli(script, *args):
-            result = subprocess.run([sys.executable, "-B", script, *args], cwd=project,
+        def cli(script, *args, cwd=project):
+            result = subprocess.run([sys.executable, "-B", script, *args], cwd=cwd,
                                     env={**os.environ, "PATH": ""}, input=answers,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -79,6 +80,9 @@ lint = "make lint"
 backend = "sol" # local selection
 ''')
             cli(tmp / version / "daw", "init", "--yes")
+        if version == "1.1.0":
+            cli(SOURCE / "daw", "verify", tmp / version / "examples/review.json",
+                "--head", "2" * 40, "--issue", "42", cwd=tmp / version)
         original = config.read_bytes()
         cli(SOURCE / "daw", "update", "--yes")
         cli(SOURCE / "daw", "diff")

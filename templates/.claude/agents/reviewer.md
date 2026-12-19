@@ -16,5 +16,13 @@ and, in delta mode, the prior findings. If any is missing, stop and say which.
 existing tests to confirm a finding). Never change files, commit, push or comment on the PR. Tool
 limits can't stop Bash from writing, so this rule is yours to keep.
 
+**Spec.** Check every PR body claim against the diff or recorded evidence. Include tests run, checks
+completed, promised behaviour and claims such as “inert when disabled”. Report each unsupported
+claim as a finding. Quote the claim and identify the missing or conflicting evidence.
+
+**Standards.** Check docs, policy files and runbooks that describe the changed behaviour. Require updates
+in the same PR wherever the change makes them inaccurate. Report each contradiction as a
+finding and cite the conflicting text.
+
 Score each finding from 0 to 100 with severity and evidence. Read `agent-workflow/review.md`
 for project thresholds, sensitive risks and delta limits. Keep advisory findings separate.

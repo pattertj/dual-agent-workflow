@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from limits import SEVERITIES, settings, thresholds
+from polish import check_polish
 from policy import AXES, route
 
 SHA = re.compile("[a-f0-9]{40}")
@@ -52,7 +53,9 @@ def disposition(finding, limits, approved, issue_exists, delta):
     blocking = relevant and credible and level >= SEVERITIES.index(limits["minimum_blocking_severity"])
     decision = finding.get("resolution")
     if decision == "fixed":
-        return
+        axis = finding["axis"] if blocking else "correctness"
+        require(finding.get("verified_by", axis) == axis, f"invalid verified_by for {name}")
+        return axis if blocking else None
     require(has_text(finding, "reason"), f"missing disposition reason for {name}")
     if decision in ("dismissed", "false-positive", "rejected"):
         if blocking:
@@ -86,12 +89,24 @@ def verify(record, config, head, issue_exists, approved):
     limits = settings(config, work)
     maximum = limits["maximum_rounds"]
     require(len(rounds) <= maximum, "review limit exceeded. Escalate to a human")
+    require(all(isinstance(item, dict) for item in rounds), "invalid round")
+    # Every ordinary round excludes the same PR-wide set, including later code authors.
+    # Only a proven, sole-orchestrator comment can use the reverse route.
+    swaps = set()
+    if any("authors" in item for item in rounds):
+        by_round = [strings(item, "authors", required=True) for item in rounds]
+        require(config["models"][work] in by_round[0], "configured Engineer missing from full authors")
+        require(set(authors) == set().union(*by_round), "round authors must match PR authors")
+        orchestrator = config["models"]["orchestrator"]
+        if orchestrator != config["models"][work]:
+            swaps = {i for i, item in enumerate(rounds, 1)
+                     if item.get("polish_only") and item["authors"] == [orchestrator]}
+            authors = set().union(*(names for i, names in enumerate(by_round, 1) if i not in swaps))
     previous = previous_reviewer = None
     seen = set()
     findings = set()
-    pending = {}
+    pending = {}  # ID -> blocking axis, or None for advisory fixes checked by correctness.
     for index, item in enumerate(rounds, 1):
-        require(isinstance(item, dict), "invalid round")
         sha = item.get("sha")
         require(isinstance(sha, str) and SHA.fullmatch(sha), "invalid review SHA")
         require(item.get("mode") == ("full" if index == 1 else "delta"), f"wrong mode in round {index}")
@@ -104,8 +119,14 @@ def verify(record, config, head, issue_exists, approved):
         else:
             require(sha not in seen, "duplicate review SHA")
         seen.add(sha)
-        selection = route(config, work, authors, strings(item, "unavailable"), has_spec,
-                          previous_reviewer, pending.values())
+        require(type(item.get("polish_only", False)) is bool, "polish_only must be boolean")
+        swap = index in swaps
+        if item.get("polish_only"):
+            require(previous, "polish requires a delta")
+            check_polish(previous, sha, comments_only=swap)
+        fixed_axes = {axis for axis in pending.values() if axis}
+        selection = route(config, work, () if swap else authors, strings(item, "unavailable"), has_spec,
+                          previous_reviewer, fixed_axes, swap)
         require(item.get("reviewer") == selection["reviewer"], "reviewer conflicts with project route")
         if selection["skipped"]:
             require(item.get("skipped") == selection["skipped"], "missing fallback reasons")
@@ -125,13 +146,13 @@ def verify(record, config, head, issue_exists, approved):
             require(isinstance(axis, str) and axis in axes, "finding on unreviewed axis")
             findings.add(name)
             try:
-                disposition(finding, limits, approved, issue_exists, index > 1)
+                verifier = disposition(finding, limits, approved, issue_exists, index > 1)
             except ValueError as error:
                 if index == maximum:
                     raise ValueError(f"review limit reached. Escalate to a human: {error}") from error
                 raise
             if finding["resolution"] == "fixed":
-                pending[name] = axis
+                pending[name] = verifier
     require(len(rounds) >= limits["minimum_rounds"], "minimum review rounds not met")
     if len(rounds) == maximum:
         require(not pending and previous == head, "review limit reached. Escalate to a human")

@@ -80,7 +80,8 @@ work or applying the profile. Read only the relevant provider instructions for e
 - Use the Architect for design when required by the profile. Read `agent-roles/architect.md`.
   The orchestrator records the design in {{TASK_TRACKER}} and sends it verbatim to the Engineer.
 - The Engineer follows `agent-roles/engineer.md`, runs the gates and opens a PR with `Closes #N`.
-- Use a fresh Reviewer from a different vendor than every author on each required axis and round.
+- Use a fresh Reviewer on each required axis and round. Apply the author vendor exclusions in
+  `agent-workflow/routing.md`, including its narrow orchestrator comment rule.
   Read `agent-roles/reviewer.md` and `agent-workflow/review.md`. Reviewers report only.
   Review the full change once, then only deltas. Apply the review limits and confidence
   thresholds. Resolve or document findings and escalate unresolved work at the limit.

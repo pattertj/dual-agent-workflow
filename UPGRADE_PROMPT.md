@@ -26,7 +26,7 @@ Upgrade this project's dual-agent-workflow installation to the latest stable rel
    frontend, high-stakes backend, routine backend and mechanical work. Include the
    Codex default and optional Neon via Antigravity. Recommend a profile and offer
    lightweight, standard and strict. Confirm the ordered fallback reviewers.
-   Require a different vendor from every author. Wait for my choices before edits.
+   Require vendor independence under the routing rules. Wait for my choices before edits.
 
    Show the ordinary and high-stakes review defaults. Ask which confidence floors,
    minimum and maximum rounds, filing, acceptance and reviewer rotation rules to use.
@@ -44,6 +44,10 @@ Upgrade this project's dual-agent-workflow installation to the latest stable rel
    are available, and 2 signals a conflict or invalid input. Resolve errors before
    running daw update. Skip the update if the files match. Review any existing
    GitHub verification workflow separately and ask before changing it.
+   For v1.2 hand merges, sync the root author rule, routing, review, merge and reviewer
+   contracts. Keep schema 1 and existing v1.1 records. Explain advisory fix verification
+   and the optional orchestrator comment rule. Check the verifier pin and Git history
+   checkout before enabling that exception.
 
 6. Run daw doctor and daw diff again. Verify the installed version, selected
    clients, model access, TDD skills, role references and project gates.
