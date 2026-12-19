@@ -11,13 +11,13 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-19
 
 ### Review policy and verification
 
 - Correctness checks all advisory fixes in the next delta. Only blocking fixes require
   their original axes. Keep fixed IDs and the final-SHA check after approval.
-- Allow an isolated orchestrator comment reword on ordinary, non-strict work with Git
+- Allow the orchestrator to reword full-line Python comments on ordinary, non-strict work with Git
   verification, per-round authors and an independent correctness reviewer. Preserve
   PR-wide independence for substantive changes and all high-stakes or strict work.
 - Check PR body claims against evidence on spec. Check docs, policy files and runbooks
