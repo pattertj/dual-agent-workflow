@@ -178,3 +178,28 @@ high_stakes = ["neon"]
         policy = (self.root / "agent-workflow/review.md").read_text()
         self.assertIn("| maximum_rounds | 4 | 6 |", policy)
         self.assertIn("| major threshold | 89 | 80 |", policy)
+
+    def test_orchestrator_polish_route(self):
+        import json
+        flags = ("--previous-reviewer", "opus", "--orchestrator-polish")
+        route = json.loads(self.daw("route", "backend", *flags))
+        self.assertEqual(route["authors"], ["opus"])
+        self.assertEqual(route["reviewer"], "astra")
+        self.assertEqual(route["axes"], ["correctness"])
+        self.assertTrue(route["polish_only"])
+        self.daw("route", "backend", "--orchestrator-polish", expected=2)
+        self.daw("route", "high_stakes", *flags, expected=2)
+        for option in (("--author", "astra"), ("--fixed-axis", "correctness"), ("--unavailable", "astra")):
+            self.daw("route", "backend", *flags, *option, expected=2)
+        self.config.write_text(CONFIG.replace("[workflow]", '[workflow]\nprofile = "strict"'))
+        self.daw("route", "backend", *flags, expected=2)
+
+    def test_reviewer_checklists(self):
+        self.daw("init", "--yes")
+        for path in ("agent-roles/reviewer.md", ".claude/agents/reviewer.md"):
+            with self.subTest(path=path):
+                contract = (self.root / path).read_text()
+                self.assertIn("every PR body claim", contract)
+                self.assertIn("recorded evidence", contract)
+                self.assertIn("docs, policy files and runbooks", contract)
+                self.assertIn("same PR", contract)

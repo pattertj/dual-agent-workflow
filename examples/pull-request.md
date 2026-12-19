@@ -16,8 +16,8 @@ The orchestrator dispatched fresh Opus sessions for each axis.
 
 - **Correctness, F2, major, 97.** Timeout failures bypass retries in a separate batch worker.
   The orchestrator deferred this pre-existing defect to #42.
-- **Correctness, F3, minor, 90.** A debug log omits the retry count. The orchestrator
-  dismissed the suggestion because the status metric already records it.
+- **Spec, F3, minor, 90.** A comment described zero as the default. The Engineer corrected
+  the comment alongside F1. Correctness will verify F3.
 - **Spec, F1, major, 98.** The first fix also treated a missing key as zero. Issue #41 requires three.
   The Engineer added a failing test for a missing key and applied the default only on absence.
 
@@ -26,7 +26,7 @@ The orchestrator dispatched fresh Opus sessions for each axis.
 Delta from `1111111111111111111111111111111111111111` to `2222222222222222222222222222222222222222`.
 
 - **Spec.** A fresh Opus reviewer verified F1 with the absent-key and explicit-zero cases.
-- **Correctness.** A separate Opus reviewer checked the delta for new regressions and found none.
+- **Correctness.** A separate Opus reviewer verified F3 and checked the delta for new regressions and found none.
 
 All tests passed on the second SHA. The orchestrator included the [round summary](review.json)
 in the final review comment. The service change falls outside the high-stakes domain.

@@ -16,9 +16,16 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: pattertj/dual-agent-workflow
-          ref: v1.1.0
+          ref: v1.2.0
           persist-credentials: false
           path: verifier
+      - name: Load Git history for polish checks
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: reviewed
       - name: Check the review against the base branch policy
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,4 +33,4 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/contents/.dual-agent.toml?ref=$BASE_SHA" \
             -H "Accept: application/vnd.github.raw+json" > .dual-agent.toml
-          python3 verifier/daw verify --github
+          GIT_DIR=reviewed/.git python3 verifier/daw verify --github

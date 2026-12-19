@@ -38,6 +38,29 @@ class ReviewTests(unittest.TestCase):
                 record["rounds"][-1][field] = bad
                 self.verify(record, expected=2)
 
+    def test_advisory_fixes_go_to_correctness(self):
+        for severity, score in (("nit", 100), ("minor", 100), ("major", 84), ("blocker", 79)):
+            with self.subTest(severity=severity):
+                record = copy.deepcopy(RECORD)
+                first, delta = record["rounds"]
+                first["findings"][0].update(severity=severity, confidence=score, verified_by="correctness")
+                delta["axes"] = ["correctness"]
+                self.verify(record)
+                delta["verified"] = []
+                self.assertIn("verification", self.verify(record, expected=2))
+
+    def test_verifier_axis_is_derived(self):
+        for severity, score, wrong in (("major", 85, "correctness"), ("blocker", 80, "correctness"),
+                                       ("minor", 100, "spec")):
+            with self.subTest(severity=severity):
+                record = copy.deepcopy(RECORD)
+                finding = record["rounds"][0]["findings"][0]
+                finding.update(severity=severity, confidence=score, verified_by=wrong)
+                self.assertIn("verified_by", self.verify(record, expected=2))
+                del finding["verified_by"]
+                record["rounds"][1]["axes"] = ["correctness"]
+                self.verify(record, expected=0 if severity == "minor" else 2)
+
     def test_evidence_and_approval(self):
         record = json.loads((SOURCE / "examples/review.json").read_text())
         self.verify(record, expected=2)
@@ -135,7 +158,10 @@ class ReviewTests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "1.json").write_text((SOURCE / "examples/review.json").read_text())
-            (Path(folder) / "2.json").write_text(json.dumps(RECORD))
+            other = copy.deepcopy(RECORD)
+            other["rounds"][0]["findings"][0].update(resolution="dismissed", severity="minor", reason="optional")
+            other["rounds"][1]["verified"] = []
+            (Path(folder) / "2.json").write_text(json.dumps(other))
             result = subprocess.run([sys.executable, "-B", SOURCE / "daw", "metrics", folder,
                                      "--closed-issue", "42"], cwd=SOURCE, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -187,3 +213,206 @@ class ReviewTests(unittest.TestCase):
         finding["confidence"] = 94
         with self.assertRaises(ValueError):
             disposition(finding, limits, True, lambda n: n == 7, False)
+
+
+class PolishTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        import tomllib
+        from policy import validate
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git("init", "-q")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.config = tomllib.loads((SOURCE / ".dual-agent.toml").read_text())
+        validate(self.config)
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
+
+    def commit(self, filename, text):
+        (self.root / filename).write_text(text)
+        self.git("add", filename)
+        self.git("commit", "-qm", "test")
+        return self.git("rev-parse", "HEAD")
+
+    def record(self, before="# Old note\nx = 1\n", after="# New note\nx = 1\n", path="sample.py"):
+        record = copy.deepcopy(RECORD)
+        first, delta = record["rounds"]
+        first.update(sha=self.commit(path, before), findings=[])
+        delta.update(sha=self.commit(path, after), previous=first["sha"], polish_only=True,
+                     axes=["correctness"], verified=[])
+        return record
+
+    def verify(self, record):
+        import os
+        from unittest.mock import patch
+        from review import verify
+        with patch.dict(os.environ, GIT_DIR=str(self.root / ".git")):
+            verify(record, self.config, record["rounds"][-1]["sha"], lambda _: False, True)
+
+    def test_polish_checks_the_commit(self):
+        self.verify(self.record())
+        self.verify(self.record("Old note.\n", "New note.\n", "guide.md"))
+        self.verify(self.record("def test_old(): pass\n", "def test_new(): pass\n", "test_sample.py"))
+        for before, after, path in (
+            ("x = 1\n", "x = 2\n", "sample.py"),
+            ('s = """\n# text\n"""\n', 's = """\n# value\n"""\n', "sample.py"),
+            ("# Old note\n", "# type: ignore\n", "sample.py"),
+            ("# text\n", "# value\n", "config.yml"),
+            ("~~~\nold\n~~~\n", "~~~\nnew\n~~~\n", "guide.md"),
+            ("def test_a(): pass\n", "def test_b(): fail()\n", "test_sample.py"),
+            ("def test_a(): pass\ndef test_b(): pass\n", "def test_b(): pass\ndef test_b(): pass\n", "test_sample.py"),
+        ):
+            with self.subTest(change=after):
+                record = self.record(before, after, path)
+                with self.assertRaisesRegex(ValueError, "polish"):
+                    self.verify(record)
+
+    def test_polish_range(self):
+        record = self.record()
+        first, delta = record["rounds"]
+        for label in ("yes", 1):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "polish"):
+                self.verify(dict(record, rounds=[first, dict(delta, polish_only=label)]))
+        for variant in (dict(first, polish_only=True), dict(first, sha=FIRST)):
+            with self.subTest(first=variant), self.assertRaisesRegex(ValueError, "polish"):
+                self.verify(dict(record, rounds=[variant, dict(delta, previous=variant["sha"])]))
+        split = self.commit("sample.py", "# Third note\nx = 1\n")
+        with self.assertRaisesRegex(ValueError, "polish"):
+            self.verify(dict(record, rounds=[first, dict(delta, sha=split)]))
+        (self.root / "sample.py").chmod(0o755)
+        delta.update(previous=split, sha=self.commit("sample.py", "# Fourth note\nx = 1\n"))
+        first.update(sha=split)
+        with self.assertRaisesRegex(ValueError, "polish"):
+            self.verify(record)
+
+    def test_round_authors(self):
+        record = self.record()
+        first, delta = record["rounds"]
+        for initial, later in ((["astra"], None), (None, ["astra"]), ([], ["astra"]),
+                               (["neon"], ["astra"]), (["astra"], ["astra", "neon"])):
+            with self.subTest(initial=initial, later=later):
+                for item, names in ((first, initial), (delta, later)):
+                    item.pop("authors", None)
+                    if names is not None:
+                        item["authors"] = names
+                with self.assertRaisesRegex(ValueError, "authors"):
+                    self.verify(record)
+        first.update(authors=["astra"])
+        delta.update(authors=["astra"])
+        record.update(authors=["astra", "neon"])
+        with self.assertRaisesRegex(ValueError, "authors"):
+            self.verify(record)
+
+    def swapped(self, *args):
+        record = self.record(*args)
+        record["authors"].append("opus")
+        first, delta = record["rounds"]
+        first.update(authors=["astra"])
+        delta.update(authors=["opus"], reviewer="astra")
+        return record
+
+    def test_orchestrator_comment(self):
+        record = self.swapped()
+        first, delta = record["rounds"]
+        first["findings"] = copy.deepcopy(RECORD["rounds"][0]["findings"])
+        first["findings"][0].update(severity="nit", verified_by="correctness")
+        delta.update(verified=["F1"])
+        self.verify(record)
+        delta["reviewer"] = "opus"
+        with self.assertRaisesRegex(ValueError, "reviewer"):
+            self.verify(record)
+        delta.update(reviewer="astra", polish_only=False)
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.verify(record)
+        delta.update(polish_only=True, authors=["opus", "astra"])
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.verify(record)
+
+    def test_swap_boundaries(self):
+        for work, profile, pending in (("high_stakes", "standard", False), ("backend", "strict", False),
+                                       ("backend", "standard", True)):
+            with self.subTest(work=work, profile=profile, blocker=pending):
+                record = self.swapped()
+                record["work"] = work
+                self.config["workflow"]["profile"] = profile
+                first, delta = record["rounds"]
+                first["axes"].append("standards")
+                if pending:
+                    first["findings"] = [dict(RECORD["rounds"][0]["findings"][0], axis="correctness")]
+                    delta.update(verified=["F1"])
+                with self.assertRaisesRegex(ValueError, "orchestrator polish"):
+                    self.verify(record)
+        for before, after, path in (
+            ("Old note.\n", "New note.\n", "guide.md"),
+            ("def test_old(): pass\n", "def test_new(): pass\n", "test_sample.py"),
+            ("x = 1\n", "x = 2\n", "sample.py"),
+        ):
+            with self.subTest(path=path):
+                record = self.swapped(before, after, path)
+                with self.assertRaisesRegex(ValueError, "polish"):
+                    self.verify(record)
+
+    def test_later_code_keeps_original_independence(self):
+        record = self.swapped()
+        previous = record["rounds"][-1]["sha"]
+        third = dict(record["rounds"][-1], previous=previous, polish_only=False, reviewer="opus",
+                     sha=self.commit("sample.py", "# New note\nx = 2\n"))
+        record["rounds"].append(third)
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.verify(record)
+        third.update(authors=["astra"])
+        self.verify(record)
+        third.update(reviewer="astra")
+        with self.assertRaisesRegex(ValueError, "reviewer"):
+            self.verify(record)
+
+    def test_polish_cannot_clear_blocking_axis(self):
+        record = self.record()
+        first, delta = record["rounds"]
+        first["findings"] = RECORD["rounds"][0]["findings"]
+        delta.update(verified=["F1"])
+        with self.assertRaisesRegex(ValueError, "axes"):
+            self.verify(record)
+        delta["axes"].append("spec")
+        self.verify(record)
+
+    def test_directives_and_mixed_changes(self):
+        for text in ("# nosec\n", "# noqa\n", "# pragma\n"):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "polish"):
+                self.verify(self.swapped("# Old note\n", text))
+        record = self.swapped()
+        first, delta = record["rounds"]
+        self.git("reset", "--soft", first["sha"])
+        delta["sha"] = self.commit("other.py", "x = 1\n")
+        with self.assertRaisesRegex(ValueError, "polish"):
+            self.verify(record)
+
+    def test_full_authors_and_same_vendor(self):
+        record = self.record()
+        first, delta = record["rounds"]
+        record["authors"].append("neon")
+        first.update(authors=["neon"])
+        delta.update(authors=["astra"])
+        with self.assertRaisesRegex(ValueError, "full authors"):
+            self.verify(record)
+        record["authors"] = ["astra", "sol"]
+        first.update(authors=["astra"])
+        delta.update(authors=["sol"], reviewer="astra")
+        self.config["models"]["orchestrator"] = "sol"
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.verify(record)
+
+    def test_test_name_keeps_signature_and_trailing_comment(self):
+        self.verify(self.record("def test_old(test_data): pass  # note\n",
+                                "def test_new(test_data): pass  # note\n", "test_sample.py"))
+
+    def test_python_source_encoding(self):
+        record = self.swapped("# coding: unicode_escape\n# Old note\n",
+                              "# coding: unicode_escape\n# New note\n")
+        with self.assertRaisesRegex(ValueError, "polish"):
+            self.verify(record)

@@ -9,7 +9,9 @@ its own `/merge` skill, but the checklist is the policy.
    - The rounds must chain without gaps: round 1 is `full` from base, and each later round's range
      starts at the previous round's `Reviewed-SHA`.
    - Meet the minimum rounds and escalate unresolved work at the maximum. Apply the
-     scoring and disposition rules in `agent-workflow/review.md`. Verify every fix.
+     scoring and disposition rules in `agent-workflow/review.md`. Check blocking fixes on
+     their original axes and advisory fixes on correctness. Check round authors against the
+     dispatch reports. Run `daw verify` on every claimed polish record with Git history.
 2. **No lost findings.** Every deferred finding (MINOR, pre-existing, out-of-scope) has an issue that
    already exists and is linked from the review comment.
 3. **No SHA drift.** The PR's current head SHA equals the last round's `Reviewed-SHA`. Any commit after

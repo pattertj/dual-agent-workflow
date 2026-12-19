@@ -15,7 +15,7 @@ from diagnostics import doctor
 from review import run_metrics, run_review
 from policy import AXES, PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
@@ -146,7 +146,7 @@ def run(args):
         return 0
     if args.command == "route":
         result = route(config, args.target or "", args.author, args.unavailable, not args.no_spec,
-                       args.previous_reviewer, args.fixed_axis)
+                       args.previous_reviewer, args.fixed_axis, args.orchestrator_polish)
         print(json.dumps(result, indent=2))
         return 0
     models = config["models"]
@@ -204,7 +204,9 @@ def main(argv=None, *, legacy=False):
     parser.add_argument("target", nargs="?", help="project directory, work type for route, or review file/directory")
     parser.add_argument("--previous-reviewer", help="last reviewer alias for a delta round")
     parser.add_argument("--fixed-axis", choices=AXES, action="append", default=[],
-                        help="axis with a pending fix to verify in a delta")
+                        help="axis with a pending blocking fix to verify in a delta")
+    parser.add_argument("--orchestrator-polish", action="store_true",
+                        help="preview a sole orchestrator's comment delta reviewed by the Engineer vendor")
     parser.add_argument("--author", action="append", default=[])
     parser.add_argument("--unavailable", action="append", default=[])
     parser.add_argument("--no-spec", action="store_true")

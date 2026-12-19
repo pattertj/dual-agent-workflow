@@ -161,18 +161,26 @@ def selected_models(config):
 
 
 def route(config, work, authors=(), unavailable=(), has_spec=True, previous_reviewer=None,
-          fixed_axes=()):
+          fixed_axes=(), orchestrator_polish=False):
     models = config["models"]
     if work + "_reviewer" not in models:
         raise ValueError(f"unknown work type: {work}")
     for name in unavailable:
         vendor(name)
-    authors = sorted(set(authors) | {models[work]})
+    if orchestrator_polish:
+        if (not previous_reviewer or authors or fixed_axes or work == "high_stakes"
+                or config["workflow"]["profile"] == "strict"):
+            raise ValueError("orchestrator polish requires an ordinary delta without coauthors or blocking fixes")
+        authors = [models["orchestrator"]]
+    else:
+        authors = sorted(set(authors) | {models[work]})
     excluded = {vendor(author) for author in authors}
     skipped = {}
     primary = models[work + "_reviewer"]
     review = settings(config, work)
     choices = [primary, *config["fallbacks"].get(work, [])]
+    if orchestrator_polish:
+        choices = [models[work]]
     eligible = [name for name in choices if vendor(name) not in excluded and name not in unavailable]
     if previous_reviewer is not None:
         vendor(previous_reviewer)
@@ -201,7 +209,8 @@ def route(config, work, authors=(), unavailable=(), has_spec=True, previous_revi
     elif profile == "standard" and work != "mechanical" and has_spec:
         axes.append("spec")
     return {"work": work, "authors": authors, "reviewer": candidate, "skipped": skipped,
-            "mode": "delta" if previous_reviewer else "full", "axes": axes, "human_approval": review["require_human_approval"], "review": review}
+            "mode": "delta" if previous_reviewer else "full", "polish_only": orchestrator_polish,
+            "axes": axes, "human_approval": review["require_human_approval"], "review": review}
 
 
 def table(models):
@@ -223,9 +232,9 @@ def render(config):
     profile = workflow["profile"]
     rules = f"**{profile}**. " + PROFILES[profile] + """
 High-stakes work always requires an Architect, all three axes and final-SHA human approval.
-For other work outside strict mode, use correctness for mechanical changes. Skip reviews for
-zero-logic boilerplate, docs and comments. Record the exemption in the PR in place of review
-rounds and SHA checks. CI still applies."""
+For other work outside strict mode, use correctness for mechanical changes. Skip reviews for standalone
+zero-logic boilerplate, docs and comments. Always review deltas on reviewed PRs.
+Record the exemption in the PR in place of review rounds and SHA checks. CI still applies."""
     fallback_lines = ["**Reviewer fallback order** after the primary reviewer:"]
     for key, label, _, _, reviewer, _ in ROUTES:
         if reviewer:
@@ -233,7 +242,7 @@ rounds and SHA checks. CI still applies."""
             fallback_lines.append(f"- {label}: " + (" → ".join(order) or "none"))
     fallback_lines.append("""
 Apply the reviewer rotation in `agent-workflow/review.md` and record skipped models and reasons.
-Exclude every author vendor. Stop if the list is exhausted. Use `daw route WORK` when available,
+Apply the author exclusions below. Stop if the list is exhausted. Use `daw route WORK` when available,
 with repeated `--author MODEL` and `--unavailable MODEL` options for additional authors and outages.
 Use model names astra, sol, opus or neon. The work keys are frontend, high_stakes, backend and mechanical.""")
     values = {

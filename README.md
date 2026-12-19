@@ -96,7 +96,7 @@ sets a separate integration command.
 The wizard offers `astra`, `sol` (GPT-6.2 Sol), `opus` and `neon`. For example, choose Neon for
 frontend work and Astra for its review, then choose Astra for backend work and Neon for its review.
 Select either for orchestration and planning to use only those two vendors. Astra and Sol share
-one vendor, so they cannot review each other. Docs and comments need no review.
+one vendor, so they cannot review each other. Standalone docs and comments can qualify for the exemption below.
 
 ## Verify the selected tools
 
@@ -128,8 +128,8 @@ SHA for high-stakes work. Strict extends approval to every change.
 | `standard` (default) | Correctness plus spec when available | Optional |
 | `strict` | Correctness, spec and standards | Required for features |
 
-Outside strict mode, mechanical work gets correctness only. Docs, comments and zero-logic
-boilerplate are exempt. Each required review uses a fresh reviewer from another vendor.
+Outside strict mode, mechanical work gets correctness only. Standalone docs, comments and zero-logic
+boilerplate are exempt for ordinary work. Every new SHA on a reviewed PR still needs a delta. Each required review uses a fresh reviewer from another vendor.
 
 Configure ordered alternatives in the project file. For example, with the default backend
 Engineer (Astra) and Reviewer (Opus):
@@ -171,7 +171,8 @@ Verify low-confidence security, data-loss and financial risks before dismissal.
 - Prefer a different eligible reviewer vendor in strict and high-stakes rounds. Pass
   `--previous-reviewer opus` to `daw route` when Opus reviewed the last round. With one eligible
   vendor, start a fresh session. Repeat `--fixed-axis spec` or `--fixed-axis standards` for axes
-  with pending fixes. Correctness always runs. If the minimum requires a round on an unchanged head, confirm
+  with pending **blocking** fixes. Correctness always runs and checks every advisory fix,
+  including fixes from other axes. If the minimum requires a round on an unchanged head, confirm
   the empty delta without a new commit or a second full pass.
 - At the limit, escalate any unresolved blockers, pending fixes or unreviewed changes to a human.
   A limit never authorizes a merge. A human can revise the budget and resume the delta chain.
@@ -197,6 +198,21 @@ prefer_distinct_reviewers = true
 require_human_approval = true
 ```
 
+### Polish and author independence
+
+An approved PR still needs a correctness delta after any commit. Only a pending blocking
+fix adds its original axis. The reviewer inspects the pinned diff for executable changes,
+directives and changes to test discovery. See the [polish rules](templates/agent-workflow/review.md#polish-in-a-reviewed-pr)
+for the optional `polish_only: true` check against Git. Use the ordinary route for ambiguous changes.
+
+Normally exclude all authors across the PR. Outside strict and high-stakes work the orchestrator
+can reword full-line Python comments alone in one direct child commit with no blocking fix pending.
+Preview the exception with `daw route backend --previous-reviewer opus --orchestrator-polish`.
+Use the actual previous reviewer. A fresh session of the configured Engineer model reviews
+only that delta. The vendors must differ. The preview selects a reviewer. Run `daw verify`
+with both Git objects to validate the claim. Other rounds still exclude all authors of
+all non-exception rounds. See [dispatch rules](templates/agent-workflow/routing.md#optional-orchestrator-comment-fix).
+
 ## Measure review outcomes
 
 Save the final JSON record for each PR in one directory per project. Run `daw metrics DIRECTORY`
@@ -219,11 +235,15 @@ and pass `--approved-sha SHA` for a human approval. Use the real PR head for `--
    into `.github/workflows/`. Review the release ref and pin it to the release commit for immutable builds.
 2. Post a PR comment from a repository owner, member or collaborator. Include the complete
    [JSON record](examples/review.json) inside a fenced code block labelled `daw-review`.
-   Include all author aliases, each round's review model and axes, and unique finding IDs.
+   Include all PR author aliases, each round's review model and axes, and unique finding IDs.
+   For the orchestrator exception add `authors` to every round and `polish_only: true` to its
+   delta. The PR author list must equal the union of round lists. Legacy records can omit both.
    Include `severity`, `confidence`, `evidence` and `scope` (introduced, exposed or pre-existing).
    Use `risk` (security, data_loss or financial) and `verification` for sensitive findings.
-   Use `fixed` with the ID in the next round's `verified` or `unverified` list. Carry incomplete
-   fixes forward until verified. Use `deferred` with an issue number, `accepted` for documented
+   Use `fixed` with `verified_by` set to the original axis for blocking fixes or `correctness`
+   for advisory fixes. The verifier infers the value when absent. Put the ID in the next
+   round's `verified` or `unverified` list. Carry incomplete fixes forward until verified.
+   Use `deferred` with an issue number, `accepted` for documented
    risk or `dismissed` for a rejected claim. Give a `reason` for each of these three decisions.
    Blocking dismissals need `counterevidence`. Blocking deferrals and acceptances require human
    approval. For a minimum-round empty delta use `empty_delta: true`, identical SHAs, correctness,
@@ -241,6 +261,7 @@ and pass `--approved-sha SHA` for a human approval. Use the real PR head for `--
 The verifier checks the submitted model, work type and finding declarations for consistency.
 The orchestrator remains responsible for accurate attribution, complete reports and risk classification.
 The workflow uses read-only permissions and loads the policy from the base commit.
+It reads PR history from a separate checkout and never runs code from that checkout.
 
 ## Existing policies
 
@@ -257,8 +278,8 @@ See the [guide](GUIDE.md) for examples of the review loop and the high-stakes pi
 2. **TDD binds every Engineer** — via the `tdd` skill: red test first at agreed seams, prove it
    discriminates by mutating the fix.
 3. **Every writing agent works in its own git worktree**; the shared main checkout stays read-only.
-4. **Reviewers report findings only; they never edit.** The engineer applies fixes; re-review runs on
-   the final diff.
+4. **Reviewers report findings only; they never edit.** The Engineer applies fixes except for
+   the verified orchestrator comment exception. Always check the final delta.
 5. **Reviewers score evidence on separate axes.** The orchestrator applies the confidence
    and severity thresholds and verifies sensitive risks.
 6. **Resolve every finding** through a verified fix, a justified deferral, explicit risk

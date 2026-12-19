@@ -26,7 +26,7 @@ Install the latest stable release of dual-agent-workflow in this project.
    each Engineer and Reviewer for frontend, high-stakes backend, routine backend
    and mechanical work. Include the Codex default and optional Neon via Antigravity.
    Recommend a profile and offer lightweight, standard and strict. Ask for ordered
-   fallback reviewers. Require a different vendor from every author. Wait for my choices.
+   fallback reviewers. Require vendor independence under the routing rules. Wait for my choices.
 
    Show the ordinary and high-stakes review defaults. Ask which confidence floors,
    minimum and maximum rounds, filing, acceptance and reviewer rotation rules to use.

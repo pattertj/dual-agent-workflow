@@ -17,11 +17,31 @@ both the Engineer and its independent Reviewer.
 - High-stakes means {{HIGH_STAKES_DOMAIN}} backend logic and logic-bearing migrations. Split
   frontend/UI and high-stakes logic when possible. Otherwise use the high-stakes row for both.
   UI alone uses Frontend. Ordinary services, reads, CRUD and glue use Routine backend.
-- **Use a different model vendor from every author**, even after fixes or a change of tools.
+- **Exclude every author vendor across the PR** for the full review and ordinary deltas.
+  The sole exception below isolates a verified orchestrator comment from that author set.
   Astra and Sol are both OpenAI, Opus is Anthropic and Gemini 4 Neon is Google. A different
   client, session or model from the same vendor cannot provide cross-vendor review. Record the
   actual models. If a model is unavailable or the pair conflicts, obtain a valid selection before
   continuing. Keep the review axes and human gate for the work type.
+
+### Optional orchestrator comment fix
+
+For ordinary work outside strict mode, the orchestrator alone may reword full-line Python
+comments in one direct child of the last reviewed SHA. No blocking fix may be pending.
+Check the exact limits in `agent-workflow/review.md` before editing in an isolated worktree.
+For all other edits use the Engineer. Strict and high-stakes work always excludes every PR author.
+
+1. Record nonempty `authors` aliases on **every** round, including all coauthors of the full
+   diff in round 1 and each subsequent range. For an empty confirmation repeat the prior
+   authors. Check the commit list and dispatch reports. Keep the union in PR-level `authors`.
+2. Set `polish_only: true` on the orchestrator's delta. Preview with
+   `daw route WORK --previous-reviewer MODEL --orchestrator-polish`. Dispatch a fresh
+   correctness reviewer using the configured Engineer model at review effort. Exclude the
+   orchestrator vendor. Stop if the vendors match or the model is unavailable.
+3. Run `daw verify` with the Git history before merge. Never accept a label alone.
+   In all other rounds exclude the union of authors of all non-exception rounds, even
+   after fixes. Include the orchestrator if it also wrote any other change.
+   Without round authors, exclude every PR author throughout.
 
 #### Model routing & cross-vendor review (dispatch mechanics)
 
@@ -38,7 +58,7 @@ to read `AGENTS.md` and the role contract. Supply these inputs:
 |---|---|---|
 | Architect | `agent-roles/architect.md` | Issue, spec and checkout for read-only inspection |
 | Engineer | `agent-roles/engineer.md` | Issue, branch, isolated worktree, agreed seams, design verbatim if present, findings to fix |
-| Reviewer | `agent-roles/reviewer.md` | Author vendors, worktree, axis, mode, base ref, exact HEAD SHA, spec location, previous Reviewed-SHA and adjudicated findings for delta |
+| Reviewer | `agent-roles/reviewer.md` | Excluded author vendors, worktree, axis, mode, base ref, exact HEAD SHA, PR body and evidence, spec location, previous Reviewed-SHA and adjudicated findings for delta |
 
 Example Engineer prompt (replace the angle brackets):
 
@@ -55,7 +75,7 @@ Example review prompt:
 Role: Reviewer. Read AGENTS.md and agent-roles/reviewer.md and follow them exactly.
 Model / effort: <model> / <effort>. Author vendors: <vendors>. Report only. Never edit.
 Worktree: <path>. Axis: <correctness|spec|standards>. Mode: <full in round 1, delta thereafter>.
-Base: <base ref>. HEAD: <SHA>. Spec: <issue or design>.
+Base: <base ref>. HEAD: <SHA>. Spec: <issue or design>. PR body and evidence: <text or links>.
 Previous: <Reviewed-SHA or n/a>. Prior findings: <findings or n/a>.
 ```
 
