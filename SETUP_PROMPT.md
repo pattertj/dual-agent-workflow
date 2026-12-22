@@ -39,8 +39,8 @@ Use the generated routing table in `agent-workflow/routing.md`.
 | Choice | Vendor | Policy ID |
 |---|---|---|
 | Astra (Codex default) | OpenAI | `gpt-6.3-astra` |
-| Sol | OpenAI | `gpt-6.2-sol` |
-| Opus | Anthropic | `claude-opus-5-5[1m]` |
+| Opus 5.6 (`opus`, Claude default) | Anthropic | `claude-opus-5-6` |
+| Sonnet 5.6 (`sonnet`) | Anthropic | `claude-sonnet-5-6` |
 | Neon (optional, Antigravity) | Google | `gemini-4-neon` |
 
 Keep the effort columns. Require a different vendor for each Engineer/Reviewer pair. A model
@@ -56,8 +56,9 @@ which row needs a replacement and ask me to select it. Strict requires human app
   `{{LINT_CMD}}` in `AGENTS.md`. Remove the integration bullet when there is no separate suite.
   Keep the Engineer's command list in **Project gates** only.
 - Install the shared Architect, Engineer and Reviewer contracts from `templates/agent-roles/`
-  into `agent-roles/`. For Claude also install all three `templates/.claude/agents/` files at
-  `.claude/agents/`. Merge existing roles without losing local behavior.
+  into `agent-roles/`. For Claude, use Claude Code v2.1.354 or later. Install the three
+  generated `.claude/agents/` files so their model fields match the chosen routes.
+  Merge existing roles without losing local behavior.
 - For Claude, add a standalone `@AGENTS.md` import to any existing `CLAUDE.md` once.
   Use `CLAUDE.template.md` for a missing pointer only on clients older than v2.1.277.
 - Antigravity reads the root policy directly. Reconcile existing `GEMINI.md` and `.agents/rules/`

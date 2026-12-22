@@ -87,23 +87,29 @@ sets a separate integration command.
 
 | Assignment | Default model | Default review |
 |---|---|---|
-| Orchestration and planning (separate choices) | Claude Opus 5.5 | — |
-| Frontend and design | Claude Opus 5.5 | GPT-6.3 Astra |
-| High-stakes backend | GPT-6.3 Astra | Claude Opus 5.5 |
-| Routine backend | GPT-6.3 Astra | Claude Opus 5.5 |
-| Mechanical changes | GPT-6.3 Astra at low effort | Light Claude pass, skipped for zero logic |
+| Orchestration and planning (separate choices) | Claude Opus 5.6 | — |
+| Frontend and design | Claude Opus 5.6 | GPT-6.3 Astra |
+| High-stakes backend | GPT-6.3 Astra | Claude Opus 5.6 |
+| Routine backend | GPT-6.3 Astra | Claude Opus 5.6 |
+| Mechanical changes | GPT-6.3 Astra at low effort | Claude Opus 5.6, skipped for zero logic |
 
-The wizard offers `astra`, `sol` (GPT-6.2 Sol), `opus` and `neon`. For example, choose Neon for
+The wizard offers `astra`, `opus`, `sonnet` and `neon`.
+The [Claude 5.6 models](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)
+use `claude-opus-5-6` and `claude-sonnet-5-6`. Choose Sonnet for any role or fallback.
+For example, set `backend_reviewer = "sonnet"` in `[models]` to use Sonnet for routine
+backend reviews. Opus and Sonnet share Anthropic and cannot review each other's work.
+
+For example, choose Neon for
 frontend work and Astra for its review, then choose Astra for backend work and Neon for its review.
-Select either for orchestration and planning to use only those two vendors. Astra and Sol share
-one vendor, so they cannot review each other. Standalone docs and comments can qualify for the exemption below.
+Select either for orchestration and planning to use only those two vendors.
+Standalone docs and comments can qualify for the exemption below.
 
 ## Verify the selected tools
 
 | Tool | Setup and check |
 |---|---|
-| Codex | Sign in. Check `codex login status` and confirm access to `gpt-6.3-astra` or the selected alternative. Standalone dispatch uses `codex exec`. |
-| Claude Code | Confirm that `opus` resolves to the selected model. Claude Code v2.1.277+ reads `AGENTS.md` when there is no `CLAUDE.md`. Add a standalone `@AGENTS.md` import to an existing `CLAUDE.md`. For older clients create the [pointer](CLAUDE.template.md) if needed. |
+| Codex | Sign in. Check `codex login status` and confirm access to `gpt-6.3-astra`. Standalone dispatch uses `codex exec`. |
+| Claude Code | Use [Claude Code v2.1.354 or later](https://code.claude.com/docs/en/model-config) for 5.6. Confirm the selected model and effort. Add a standalone `@AGENTS.md` import to an existing `CLAUDE.md`. Claude Code reads `AGENTS.md` directly when no `CLAUDE.md` exists. |
 | Google Antigravity | Open the worktree root. Check the model picker or `agy models` for Gemini 4 Neon and the required efforts. Check existing `GEMINI.md` and `.agents/rules/` for conflicts. Antigravity reads root `AGENTS.md` directly. See [model access](https://antigravity.google/docs/models/) and [rule discovery](https://antigravity.google/docs/customization-discovery/). |
 
 For companion dispatch from Claude Code to Codex, run these commands inside Claude Code in order:

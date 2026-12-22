@@ -24,7 +24,8 @@ Upgrade this project's dual-agent-workflow installation to the latest stable rel
    the current model IDs, efforts and release defaults in a table. Offer to retain
    or revise the orchestrator, Architect, and each Engineer and Reviewer for
    frontend, high-stakes backend, routine backend and mechanical work. Include the
-   Codex default and optional Neon via Antigravity. Recommend a profile and offer
+   Codex default, Claude Opus and Sonnet, and optional Neon via Antigravity.
+   Check that Claude subagent model fields match the generated files. Offer
    lightweight, standard and strict. Confirm the ordered fallback reviewers.
    Require vendor independence under the routing rules. Wait for my choices before edits.
 

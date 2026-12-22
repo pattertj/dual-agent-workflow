@@ -86,6 +86,6 @@ delta, CI, approval or an outstanding blocking axis.
 
 Include a fenced `daw-review` JSON summary with the final comment. Record all rounds, authors,
 actual reviewer models, fallback reasons, scores, evidence, dispositions and fix verification.
-Use the [record format](https://github.com/pattertj/dual-agent-workflow/blob/v1.2.0/examples/review.json).
+Use the [record format](https://github.com/pattertj/dual-agent-workflow/blob/v1.3.0/examples/review.json).
 Mark newly created follow-ups with `issue_created: true`. Keep one final JSON record per PR
 for `daw metrics`. Keep full axis reports alongside the summary.

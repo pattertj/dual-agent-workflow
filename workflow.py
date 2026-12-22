@@ -13,9 +13,9 @@ import tomllib
 
 from diagnostics import doctor
 from review import run_metrics, run_review
-from policy import AXES, PROVIDERS, ROLES, render, route, selected_models, table, validate, wizard
+from policy import AXES, PROVIDERS, ROLES, render, route, selected_providers, table, validate, wizard
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
@@ -153,11 +153,12 @@ def run(args):
     if args.command == "init":
         print("| Work | Model | Effort | Reviewer | Review effort |")
         print(table(models))
-    if "opus" in selected_models(config):
+    providers = selected_providers(config)
+    if "claude" in providers:
         pointer = read(root, "CLAUDE.md")
         if pointer is not None and not re.search(rb"^@AGENTS\.md\s*$", pointer, re.MULTILINE):
             raise ValueError("conflict: CLAUDE.md needs a standalone @AGENTS.md import")
-    if "neon" in selected_models(config) and (root / "GEMINI.md").exists():
+    if "antigravity" in providers and (root / "GEMINI.md").exists():
         print("review    GEMINI.md also applies in Antigravity")
     previous = read(root, LOCK)
     installed = load_state(previous)

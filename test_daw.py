@@ -75,7 +75,7 @@ class Project(unittest.TestCase):
         self.assertLess(len(self.policy.read_text().splitlines()), 100)
         self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
         self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
-        self.config.write_text(self.config.read_text().replace('["neon"]', '["sol"]'))
+        self.config.write_text(self.config.read_text().replace('["neon"]', '["astra"]'))
         self.assertIn("vendor", self.daw("diff", expected=2))
 
     def test_strict_and_high_risk_controls(self):
@@ -90,7 +90,7 @@ class Project(unittest.TestCase):
             self.assertEqual(len(ordinary["axes"]), {"lightweight": 1, "standard": 2, "strict": 3}[profile])
 
     def test_unsupported_versions_and_unknown_fields_do_not_write(self):
-        for bad in (CONFIG.replace("schema = 1", "schema = 2"), CONFIG + 'fronend = "sol"\n'):
+        for bad in (CONFIG.replace("schema = 1", "schema = 2"), CONFIG + 'fronend = "astra"\n'):
             self.config.write_text(bad)
             self.daw("init", "--yes", expected=2)
             self.assertFalse(self.policy.exists())
@@ -203,3 +203,69 @@ high_stakes = ["neon"]
                 self.assertIn("recorded evidence", contract)
                 self.assertIn("docs, policy files and runbooks", contract)
                 self.assertIn("same PR", contract)
+
+    def test_claude_role_selection_and_fallback(self):
+        import json
+        self.config.write_text(CONFIG.replace("neon", "sonnet"))
+        self.daw("init", "--yes")
+        agents = self.root / ".claude/agents"
+        self.assertIn("model: claude-opus-5-6\n", (agents / "architect.md").read_text())
+        self.assertIn("model: claude-sonnet-5-6\n", (agents / "engineer.md").read_text())
+        self.assertIn("model: claude-opus-5-6\n", (agents / "reviewer.md").read_text())
+        self.config.write_text(self.config.read_text() + '\n[fallbacks]\nbackend = ["sonnet"]\n')
+        self.daw("update", "--yes")
+        self.assertIn("model: inherit\n", (agents / "reviewer.md").read_text())
+        route = json.loads(self.daw("route", "backend", "--unavailable", "opus"))
+        self.assertEqual(route["reviewer"], "sonnet")
+        self.assertIn("independent", self.daw("route", "backend", "--author", "sonnet", expected=2))
+        self.assertIn("match", self.daw("diff"))
+
+    def test_claude_vendor_conflicts(self):
+        for choices in ('frontend = "opus"\nfrontend_reviewer = "sonnet"',
+                        'frontend = "sonnet"\nfrontend_reviewer = "opus"',
+                        'frontend = "sonnet"\nfrontend_reviewer = "astra"\n[fallbacks]\nfrontend = ["opus"]'):
+            with self.subTest(choices=choices):
+                self.config.write_text(CONFIG.split("[models]")[0] + "[models]\n" + choices)
+                self.assertIn("different vendor", self.daw("init", "--yes", expected=2))
+                self.assertFalse(self.policy.exists())
+
+    def test_sonnet_as_only_claude_fallback(self):
+        self.config.write_text(CONFIG + '''orchestrator = "astra"
+architect = "astra"
+high_stakes_reviewer = "neon"
+backend_reviewer = "neon"
+mechanical_reviewer = "neon"
+[fallbacks]
+backend = ["sonnet"]
+''')
+        self.daw("init", "--yes")
+        reviewer = self.root / ".claude/agents/reviewer.md"
+        self.assertIn("model: claude-sonnet-5-6\n", reviewer.read_text())
+        self.assertIn('"reviewer": "sonnet"', self.daw("route", "backend", "--unavailable", "neon"))
+        self.config.write_text(self.config.read_text().split("[fallbacks]")[0])
+        self.daw("update", "--yes")
+        self.assertFalse(reviewer.exists())
+
+    def test_claude_reviewer_includes_orchestrator_comment_route(self):
+        self.config.write_text(CONFIG.replace("neon", "sonnet") + 'orchestrator = "astra"\n')
+        self.daw("init", "--yes")
+        reviewer = self.root / ".claude/agents/reviewer.md"
+        self.assertIn("model: inherit\n", reviewer.read_text())
+        route = self.daw("route", "frontend", "--previous-reviewer", "astra", "--orchestrator-polish")
+        self.assertIn('"reviewer": "sonnet"', route)
+
+    def test_legacy_codex_settings(self):
+        old = CONFIG.replace('frontend_reviewer = "astra"', 'frontend_reviewer = "sol"')
+        old += '\n[fallbacks]\nfrontend = ["astra", "opus"]\n'
+        self.config.write_text(old)
+        self.assertIn("WARN legacy sol settings use astra", self.daw("init", "--yes"))
+        self.assertEqual(self.config.read_text(), old)
+        self.assertIn('"reviewer": "astra"', self.daw("route", "frontend"))
+        routing = (self.root / "agent-workflow/routing.md").read_text()
+        self.assertIn("- Frontend: claude-opus-5-6", routing.splitlines())
+        self.assertIn('"reviewer": "opus"', self.daw("route", "frontend", "--unavailable", "astra"))
+        self.config.write_text(old.replace('["astra", "opus"]', '["sol", "opus"]'))
+        self.assertIn("duplicate reviewer", self.daw("route", "frontend", expected=2))
+        self.config.write_text(CONFIG.replace('frontend_reviewer = "astra"', 'frontend_reviewer = "opus"')
+                               + '\n[fallbacks]\nfrontend = ["sol"]\n')
+        self.assertIn('"reviewer": "astra"', self.daw("route", "frontend", "--unavailable", "opus"))

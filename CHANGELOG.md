@@ -11,6 +11,19 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [1.3.0] - 2026-12-21
+
+### Claude 5.6 and Codex model choices
+
+- Use GPT-6.3 Astra for all Codex assignments. The CLI reads
+  [legacy settings](COMPATIBILITY.md#codex-model-settings) without rewriting the project file.
+  Existing `sol` settings resolve to `astra` with a warning. Finish reviews that recorded
+  the old alias with the original verifier and configuration.
+- Update `opus` to Claude Opus 5.6 and add Claude Sonnet 5.6 as `sonnet` for all roles
+  and fallbacks. Opus remains the Claude default. Both models share Anthropic.
+- Generate Claude subagent model settings from project choices. Run `daw diff` and
+  `daw update` to refresh managed files. Use Claude Code v2.1.354 or later for 5.6.
+
 ## [1.2.0] - 2026-12-19
 
 ### Review policy and verification
@@ -100,7 +113,7 @@ in a way that would change how already-adopted repos behave if they re-copied th
 ### Changed
 
 - **Breaking:** GPT-6.3 Astra (`gpt-6.3-astra`) is the default Codex model for all work types
-  and reviews. GPT-6.2 Sol remains an explicit choice. The default pairing is Claude and Codex.
+  and reviews. The default pairing is Claude and Codex.
 - **Upgrade:** Merge the new Models table and Project gates into `AGENTS.md`. Move the test,
   integration and lint commands there, update the shared Engineer and Reviewer contracts and
   install `agent-roles/architect.md` with the updated Claude subagents. The Claude Engineer
@@ -203,7 +216,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pattertj/dual-agent-workflow/compare/v0.7.0...v1.0.0
