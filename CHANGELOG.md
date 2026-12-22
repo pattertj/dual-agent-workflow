@@ -9,7 +9,10 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 ## [Unreleased]
 
-<!-- Add new entries here as you revise the policy. -->
+- Update `opus` to Claude Opus 5.6 and add Claude Sonnet 5.6 as `sonnet` for all roles
+  and fallbacks. Existing assignments keep their aliases. Both models share Anthropic.
+- Generate Claude subagent model settings from project choices. Run `daw diff` and
+  `daw update` to refresh managed files. Use Claude Code v2.1.354 or later for 5.6.
 
 ## [1.2.0] - 2026-12-19
 

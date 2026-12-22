@@ -24,7 +24,8 @@ Install the latest stable release of dual-agent-workflow in this project.
 4. Before writing project files, show me a table of the release's available models,
    vendors and defaults. Let me accept or change the orchestrator, Architect, and
    each Engineer and Reviewer for frontend, high-stakes backend, routine backend
-   and mechanical work. Include the Codex default and optional Neon via Antigravity.
+   and mechanical work. Include the Codex default, Claude Opus and Sonnet,
+   and optional Neon via Antigravity. Use the model IDs from the selected release.
    Recommend a profile and offer lightweight, standard and strict. Ask for ordered
    fallback reviewers. Require vendor independence under the routing rules. Wait for my choices.
 

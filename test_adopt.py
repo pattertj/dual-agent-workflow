@@ -38,7 +38,7 @@ class AdoptionTests(unittest.TestCase):
         self.assertIn("Full suite: `make test`", policy)
         self.assertIn("Lint: `make lint`", policy)
         policy = (self.root / "agent-workflow/routing.md").read_text()
-        self.assertIn("| Frontend | `claude-opus-5-5[1m]` | `xhigh` | `gpt-6.3-astra`", policy)
+        self.assertIn("| Frontend | `claude-opus-5-6` | `xhigh` | `gpt-6.3-astra`", policy)
         for work in ("High-stakes backend", "Routine backend", "Mechanical"):
             self.assertIn(f"| {work} | `gpt-6.3-astra`", policy)
         for role in ("architect", "engineer", "reviewer"):
@@ -87,3 +87,17 @@ class AdoptionTests(unittest.TestCase):
         link.unlink()
         self.wizard()
         self.assertEqual(pointer.read_text(), "project notes\n@AGENTS.md\n")
+
+    def test_sonnet_as_only_claude_model(self):
+        choices = ["sonnet", "sonnet", "sonnet", "astra"] + ["astra", "sonnet"] * 3
+        output = self.wizard(choices)
+        self.assertIn("claude-sonnet-5-6", output)
+        routing = (self.root / "agent-workflow/routing.md").read_text()
+        self.assertIn("| Planning | `claude-sonnet-5-6`", routing)
+        self.assertNotIn("claude-opus", routing)
+        self.assertTrue((self.root / "agent-workflow/providers/claude.md").is_file())
+        for role in ("architect", "engineer", "reviewer"):
+            agent = (self.root / ".claude/agents" / f"{role}.md").read_text()
+            self.assertIn("model: claude-sonnet-5-6\n", agent)
+        (self.root / "CLAUDE.md").write_text("missing import")
+        self.wizard(expected=1)

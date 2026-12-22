@@ -1,7 +1,7 @@
 ---
 name: engineer
 description: Claude Engineer for work routed to Claude in AGENTS.md. Implements one issue test-first with the tdd skill in an isolated worktree, runs the gates, opens a PR, and returns an evidence-backed report. Never reviews its own work.
-model: opus
+model: {{CLAUDE_ENGINEER_MODEL}}
 isolation: worktree
 skills: [tdd]
 ---

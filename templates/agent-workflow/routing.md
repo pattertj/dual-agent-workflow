@@ -19,7 +19,7 @@ both the Engineer and its independent Reviewer.
   UI alone uses Frontend. Ordinary services, reads, CRUD and glue use Routine backend.
 - **Exclude every author vendor across the PR** for the full review and ordinary deltas.
   The sole exception below isolates a verified orchestrator comment from that author set.
-  Astra and Sol are both OpenAI, Opus is Anthropic and Gemini 4 Neon is Google. A different
+  Astra and Sol share OpenAI. Opus and Sonnet share Anthropic. Neon uses Google. A different
   client, session or model from the same vendor cannot provide cross-vendor review. Record the
   actual models. If a model is unavailable or the pair conflicts, obtain a valid selection before
   continuing. Keep the review axes and human gate for the work type.

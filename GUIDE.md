@@ -48,8 +48,13 @@ records findings, decisions and the exact commit that each Reviewer inspected.
 
 The [setup wizard](adopt.py) asks who coordinates the work, who designs high-stakes changes, and
 who writes and reviews each kind of code. The [default routes](README.md#choose-a-model-for-each-job)
-use Claude Opus for planning, coordination and UI. Codex uses GPT-6.3 Astra for backend work,
+use Claude Opus 5.6 for planning, coordination and UI. Codex uses GPT-6.3 Astra for backend work,
 mechanical edits and UI review. GPT-6.2 Sol is an optional OpenAI alternative.
+
+**Example with both Claude models.** Keep Opus 5.6 for planning and choose Sonnet 5.6
+for frontend work. Choose Astra for frontend review. Both Claude models use Anthropic,
+so switching between them cannot satisfy the independent review rule. When one role
+uses both models, follow the [Claude dispatch instructions](templates/agent-workflow/providers/claude.md).
 
 **Example with Google.** Choose Neon for frontend work and Astra for frontend review. Choose
 Astra for high-stakes backend work and Neon for its review. You can keep Claude as coordinator,

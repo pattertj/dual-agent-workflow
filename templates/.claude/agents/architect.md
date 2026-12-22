@@ -3,7 +3,7 @@ name: architect
 description: Read-only Architect for the staged high-stakes pipeline in AGENTS.md. Traces the code end-to-end, confirms or refutes the issue's hypothesised root cause, picks an approach, and returns a self-sufficient design doc with the seams under test. Never edits code.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
-model: opus
+model: {{CLAUDE_ARCHITECT_MODEL}}
 effort: xhigh
 ---
 
