@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: pattertj/dual-agent-workflow
-          ref: v1.2.0
+          ref: v1.3.0
           persist-credentials: false
           path: verifier
       - name: Load Git history for polish checks
