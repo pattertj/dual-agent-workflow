@@ -23,7 +23,7 @@
         "require_human_approval": {"type": "boolean"}
       }
     },
-    "model": {"enum": ["astra", "sol", "opus", "sonnet", "neon"]},
+    "model": {"enum": ["astra", "opus", "sonnet", "neon"]},
     "alternatives": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/model"}}
   },
   "properties": {

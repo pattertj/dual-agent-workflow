@@ -3,13 +3,13 @@
 import json
 from pathlib import Path
 import re
+import sys
 
 from limits import policy_table, settings, wizard_review
 
 SOURCE = Path(__file__).resolve().parent
 MODELS = {
     "astra": ("OpenAI", "gpt-6.3-astra"),
-    "sol": ("OpenAI", "gpt-6.2-sol"),
     "opus": ("Anthropic", "claude-opus-5-6"),
     "sonnet": ("Anthropic", "claude-sonnet-5-6"),
     "neon": ("Google", "gemini-4-neon"),
@@ -83,7 +83,10 @@ def wizard(legacy=False):
             if reviewer:
                 value = input(f"{label} fallback reviewers in order (comma-separated, Enter for none): ")
                 if value.strip():
-                    lines.append(f"{key} = " + json.dumps([name.strip().lower() for name in value.split(",")]))
+                    choices = [name.strip().lower() for name in value.split(",")]
+                    for choice in choices:
+                        vendor(choice)
+                    lines.append(f"{key} = " + json.dumps(choices))
         lines.extend(wizard_review(workflow["profile"]))
     return ("\n".join(lines) + "\n").encode()
 
@@ -122,6 +125,11 @@ def validate(config):
     settings(config, "backend")
     settings(config, "high_stakes")
     models = config["models"]
+    original = models.copy()
+    for key, name in original.items():
+        if name == "sol":
+            models[key] = "astra"
+    migrated = models != original
     for key, _, default, _, reviewer, _ in ROUTES:
         author = models.setdefault(key, default)
         vendor(author)
@@ -136,13 +144,27 @@ def validate(config):
     for key, choices in fallbacks.items():
         if key + "_reviewer" not in models or not isinstance(choices, list):
             raise ValueError(f"invalid reviewer list for {key}")
-        seen = {models[key + "_reviewer"]}
+        primary = models[key + "_reviewer"]
+        seen = {original.get(key + "_reviewer", primary)}
+        normalized = []
         for choice in choices:
-            if not isinstance(choice, str) or vendor(choice) == vendor(models[key]):
-                raise ValueError(f"{key} fallback must use a different vendor")
+            if not isinstance(choice, str):
+                raise ValueError(f"invalid reviewer list for {key}")
             if choice in seen:
                 raise ValueError(f"duplicate reviewer for {key}")
             seen.add(choice)
+            if choice == "sol":
+                choice = "astra"
+                migrated = True
+            if vendor(choice) == vendor(models[key]):
+                raise ValueError(f"{key} fallback must use a different vendor")
+            # Two different legacy choices can now select the same reviewer.
+            if choice != primary and choice not in normalized:
+                normalized.append(choice)
+        fallbacks[key] = normalized
+    if migrated:
+        print("WARN legacy sol settings use astra. Update model and fallback names in .dual-agent.toml.",
+              file=sys.stderr)
 
 
 PROFILES = {
@@ -268,7 +290,7 @@ Record the exemption in the PR in place of review rounds and SHA checks. CI stil
 Apply the reviewer rotation in `agent-workflow/review.md` and record skipped models and reasons.
 Apply the author exclusions below. Stop if the list is exhausted. Use `daw route WORK` when available,
 with repeated `--author MODEL` and `--unavailable MODEL` options for additional authors and outages.
-Use model names astra, sol, opus, sonnet or neon. The work keys are frontend, high_stakes, backend and mechanical.""")
+Use model names astra, opus, sonnet or neon. The work keys are frontend, high_stakes, backend and mechanical.""")
     values = {
         "HIGH_STAKES_DOMAIN": workflow["high_stakes"], "TASK_TRACKER": workflow["tracker"],
         "REVIEW_SETTINGS": policy_table(config), "PROFILE": profile, "PROFILE_RULES": rules, "ROUTES": table(models),

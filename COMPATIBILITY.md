@@ -24,6 +24,15 @@ New optional keys may require a newer CLI. Unknown keys, unsupported schemas and
 newer releases fail before installation. Model aliases are stable settings. Model IDs and
 generated instructions can change across releases. Review the diff before upgrading.
 
+## Codex model settings
+
+Use `astra` for all new Codex assignments. The CLI reads the legacy `sol` alias in
+`[models]` and `[fallbacks]` as `astra` and warns without rewriting the TOML. If both
+aliases occur in a reviewer list, the first takes precedence. Replace the old alias and
+remove redundant fallbacks to match the editor schema. Preview with `daw diff`.
+Finish reviews that recorded the old alias with their original verifier and configuration.
+Keep historical author and reviewer names intact.
+
 ## Upgrade to 1.2
 
 Schema 1 and the v1.1 review format still work. Existing records retain PR-wide vendor

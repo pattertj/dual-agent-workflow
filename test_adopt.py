@@ -31,7 +31,8 @@ class AdoptionTests(unittest.TestCase):
         return result.stdout
 
     def test_defaults_and_repeat_install(self):
-        self.wizard()
+        output = self.wizard()
+        self.assertNotRegex(output, r"\bsol\b")
         policy = self.policy.read_text()
         self.assertNotIn("{{", policy)
         self.assertNotIn("- Integration:", policy)
@@ -48,7 +49,7 @@ class AdoptionTests(unittest.TestCase):
 
     def test_google_and_codex_only(self):
         models = ["neon", "astra", "neon", "astra", "astra", "neon",
-                  "sol", "neon", "astra", "neon"]
+                  "astra", "neon", "astra", "neon"]
         self.wizard(models, integration="make integration")
         policy = self.policy.read_text()
         self.assertIn("Integration: `make integration`", policy)
@@ -57,14 +58,14 @@ class AdoptionTests(unittest.TestCase):
         self.assertIn("| Planning | `gpt-6.3-astra`", policy)
         policy = (self.root / "agent-workflow/routing.md").read_text()
         self.assertIn("| Frontend | `gemini-4-neon` | `xhigh` | `gpt-6.3-astra`", policy)
-        self.assertIn("| Routine backend | `gpt-6.2-sol` | `high` | `gemini-4-neon`", policy)
+        self.assertIn("| Routine backend | `gpt-6.3-astra` | `high` | `gemini-4-neon`", policy)
         self.assertFalse((self.root / ".claude").exists())
 
     def test_same_provider_rejected_even_across_models(self):
-        output = self.wizard(["", "", "astra", "sol", "neon"] + [""] * 6)
+        output = self.wizard(["", "", "opus", "sonnet", "neon"] + [""] * 6)
         self.assertIn("different vendor", output)
         policy = (self.root / "agent-workflow/routing.md").read_text()
-        self.assertIn("| Frontend | `gpt-6.3-astra` | `xhigh` | `gemini-4-neon`", (self.root / "agent-workflow/routing.md").read_text())
+        self.assertIn("| Frontend | `claude-opus-5-6` | `xhigh` | `gemini-4-neon`", policy)
 
     def test_decline_and_conflicts_leave_project_intact(self):
         self.wizard(confirm="")

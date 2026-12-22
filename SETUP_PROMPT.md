@@ -39,7 +39,6 @@ Use the generated routing table in `agent-workflow/routing.md`.
 | Choice | Vendor | Policy ID |
 |---|---|---|
 | Astra (Codex default) | OpenAI | `gpt-6.3-astra` |
-| Sol | OpenAI | `gpt-6.2-sol` |
 | Opus 5.6 (`opus`, Claude default) | Anthropic | `claude-opus-5-6` |
 | Sonnet 5.6 (`sonnet`) | Anthropic | `claude-sonnet-5-6` |
 | Neon (optional, Antigravity) | Google | `gemini-4-neon` |

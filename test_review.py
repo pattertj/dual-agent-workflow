@@ -32,7 +32,7 @@ class ReviewTests(unittest.TestCase):
     def test_full_and_delta(self):
         self.assertIn("verified", self.verify(RECORD))
         for field, bad in (("previous", HEAD), ("axes", ["correctness"]), ("verified", []),
-                           ("sha", "3" * 40), ("reviewer", "sol")):
+                           ("sha", "3" * 40), ("reviewer", "astra")):
             with self.subTest(field=field):
                 record = copy.deepcopy(RECORD)
                 record["rounds"][-1][field] = bad
@@ -400,10 +400,11 @@ class PolishTests(unittest.TestCase):
         delta.update(authors=["astra"])
         with self.assertRaisesRegex(ValueError, "full authors"):
             self.verify(record)
-        record["authors"] = ["astra", "sol"]
-        first.update(authors=["astra"])
-        delta.update(authors=["sol"], reviewer="astra")
-        self.config["models"]["orchestrator"] = "sol"
+        record["work"] = "frontend"
+        record["authors"] = ["opus", "sonnet"]
+        first.update(authors=["opus"], reviewer="astra")
+        delta.update(authors=["sonnet"], reviewer="opus")
+        self.config["models"]["orchestrator"] = "sonnet"
         with self.assertRaisesRegex(ValueError, "independent"):
             self.verify(record)
 

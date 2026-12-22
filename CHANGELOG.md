@@ -9,6 +9,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 ## [Unreleased]
 
+- Use GPT-6.3 Astra for all Codex assignments. The CLI reads
+  [legacy settings](COMPATIBILITY.md#codex-model-settings) without rewriting the project file.
 - Update `opus` to Claude Opus 5.6 and add Claude Sonnet 5.6 as `sonnet` for all roles
   and fallbacks. Existing assignments keep their aliases. Both models share Anthropic.
 - Generate Claude subagent model settings from project choices. Run `daw diff` and
@@ -103,7 +105,7 @@ in a way that would change how already-adopted repos behave if they re-copied th
 ### Changed
 
 - **Breaking:** GPT-6.3 Astra (`gpt-6.3-astra`) is the default Codex model for all work types
-  and reviews. GPT-6.2 Sol remains an explicit choice. The default pairing is Claude and Codex.
+  and reviews. The default pairing is Claude and Codex.
 - **Upgrade:** Merge the new Models table and Project gates into `AGENTS.md`. Move the test,
   integration and lint commands there, update the shared Engineer and Reviewer contracts and
   install `agent-roles/architect.md` with the updated Claude subagents. The Claude Engineer

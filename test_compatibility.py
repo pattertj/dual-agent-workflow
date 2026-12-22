@@ -91,6 +91,6 @@ backend = "sol" # local selection
         routing = (project / "agent-workflow/routing.md").read_text()
         self.assertIn("claude-opus-5-6", routing)
         if version != "0.4.0":
-            self.assertIn("| Routine backend | `gpt-6.2-sol`", routing)
+            self.assertIn("| Routine backend | `gpt-6.3-astra`", routing)
         for path in project.rglob("*.md"):
             self.assertNotIn("{{", path.read_text())

@@ -75,7 +75,7 @@ class Project(unittest.TestCase):
         self.assertLess(len(self.policy.read_text().splitlines()), 100)
         self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
         self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
-        self.config.write_text(self.config.read_text().replace('["neon"]', '["sol"]'))
+        self.config.write_text(self.config.read_text().replace('["neon"]', '["astra"]'))
         self.assertIn("vendor", self.daw("diff", expected=2))
 
     def test_strict_and_high_risk_controls(self):
@@ -90,7 +90,7 @@ class Project(unittest.TestCase):
             self.assertEqual(len(ordinary["axes"]), {"lightweight": 1, "standard": 2, "strict": 3}[profile])
 
     def test_unsupported_versions_and_unknown_fields_do_not_write(self):
-        for bad in (CONFIG.replace("schema = 1", "schema = 2"), CONFIG + 'fronend = "sol"\n'):
+        for bad in (CONFIG.replace("schema = 1", "schema = 2"), CONFIG + 'fronend = "astra"\n'):
             self.config.write_text(bad)
             self.daw("init", "--yes", expected=2)
             self.assertFalse(self.policy.exists())
@@ -253,3 +253,19 @@ backend = ["sonnet"]
         self.assertIn("model: inherit\n", reviewer.read_text())
         route = self.daw("route", "frontend", "--previous-reviewer", "astra", "--orchestrator-polish")
         self.assertIn('"reviewer": "sonnet"', route)
+
+    def test_legacy_codex_settings(self):
+        old = CONFIG.replace('frontend_reviewer = "astra"', 'frontend_reviewer = "sol"')
+        old += '\n[fallbacks]\nfrontend = ["astra", "opus"]\n'
+        self.config.write_text(old)
+        self.assertIn("WARN legacy sol settings use astra", self.daw("init", "--yes"))
+        self.assertEqual(self.config.read_text(), old)
+        self.assertIn('"reviewer": "astra"', self.daw("route", "frontend"))
+        routing = (self.root / "agent-workflow/routing.md").read_text()
+        self.assertIn("- Frontend: claude-opus-5-6", routing.splitlines())
+        self.assertIn('"reviewer": "opus"', self.daw("route", "frontend", "--unavailable", "astra"))
+        self.config.write_text(old.replace('["astra", "opus"]', '["sol", "opus"]'))
+        self.assertIn("duplicate reviewer", self.daw("route", "frontend", expected=2))
+        self.config.write_text(CONFIG.replace('frontend_reviewer = "astra"', 'frontend_reviewer = "opus"')
+                               + '\n[fallbacks]\nfrontend = ["sol"]\n')
+        self.assertIn('"reviewer": "astra"', self.daw("route", "frontend", "--unavailable", "opus"))
