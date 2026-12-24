@@ -77,7 +77,9 @@ class Project(unittest.TestCase):
         engineer = (self.root / "agent-roles/engineer.md").read_text()
         for heading in ("## Reuse before you write", "### Reuse", "### Friction"):
             self.assertIn(heading, engineer.splitlines())
-        self.assertIn("**Review friction**", (self.root / "agent-workflow/merge.md").read_text())
+        checklist, session = (self.root / "agent-workflow/merge.md").read_text().split("## Landing the Plane")
+        self.assertIn("**Friction saved.**", checklist)
+        self.assertIn("**Review friction**", session)
         self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
         self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
         self.config.write_text(self.config.read_text().replace('["neon"]', '["astra"]'))
