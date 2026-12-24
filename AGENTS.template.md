@@ -18,7 +18,8 @@ risk, and an area label.
 **Work quietly.** Don't send acknowledgements or progress chatter. Message another agent only when
 blocked or when it must act. Required reports, review records and escalations still apply.
 On a handoff, block or state change, update the task with only what the next agent needs:
-state, branch and pushed SHA, blocker (or none), next action. Link evidence instead of pasting it.
+state, branch and pushed SHA (if any), blocker (or none), next action. Link evidence instead of
+pasting it. Architects and Reviewers only report. The orchestrator updates the task for them.
 
 ## Shell hygiene
 

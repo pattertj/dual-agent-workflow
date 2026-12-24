@@ -107,9 +107,10 @@ Engineer: <vendor and model>   Commit: <SHA>   PR: <url or "not opened: reason">
 
 ### Friction
 <environment, tooling, tests or unclear instructions that cost you time; or "none">
+<time lost: a duration with units, marked measured or estimated, such as "20 min, estimated">
 
-| What was slow or repeated | Time lost (measured, or "estimate") | Likely cause |
-|---------------------------|-------------------------------------|--------------|
+| What was slow or repeated | Time lost | Blocked work? (yes/no) | Likely cause |
+|---------------------------|-----------|------------------------|--------------|
 
 ### Findings fixed (review rounds only)
 | Finding | Fix commit | Reproducing test |

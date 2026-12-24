@@ -78,7 +78,9 @@ class Project(unittest.TestCase):
         for heading in ("## Reuse before you write", "### Reuse", "### Friction"):
             self.assertIn(heading, engineer.splitlines())
         checklist, session = (self.root / "agent-workflow/merge.md").read_text().split("## Landing the Plane")
-        self.assertIn("**Friction saved.**", checklist)
+        self.assertLess(checklist.index("**Friction saved.**"), checklist.index("**Squash-merge.**"))
+        self.assertIn("| What was slow or repeated | Time lost | Blocked work? (yes/no) | Likely cause |", engineer)
+        self.assertIn("`### Friction`", routing)
         self.assertIn("**Review friction**", session)
         self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
         self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
