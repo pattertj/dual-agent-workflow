@@ -41,7 +41,12 @@ its own `/merge` skill, but the checklist is the policy.
    Codex broker, then remove the worktree once merged and prune remote branches, so no Codex process
    outlives the session (see `agent-workflow/providers/codex.md`).
 6. **Verify** — all changes committed AND pushed.
-7. **Hand off** — provide context for the next session.
+7. **Review friction** — read the Friction sections of this session's Engineer reports. Check for an
+   existing issue first and add new occurrences there. File one issue for the costliest item that
+   recurred or blocked work. Prefer a fix that removes the slow path (a script, fixture, check or
+   clearer instruction) over a reminder. The fix ships through the normal PR workflow and never
+   weakens a gate, review rule or approval.
+8. **Hand off** — update each open task with its state, branch and pushed SHA, blocker and next action.
 
 **Critical rules:** NEVER stop before pushing. NEVER say "ready to push when you are" — YOU push. If
 push fails, resolve and retry until it succeeds. Never push to a protected or shared branch unless the

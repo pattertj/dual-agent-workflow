@@ -42,6 +42,13 @@ How the skill maps onto this workflow:
   the review stage and come back to you as findings to fix.
 - Match the project's domain language: read `GLOSSARY.md` and ADRs in the area if they exist.
 
+## Reuse before you write
+
+Before adding a helper, type, constant or fixture, search the repo for one that already does the job.
+Use or extend it when the behaviour truly matches. Don't copy logic, and don't force unrelated cases
+into one abstraction. Leave existing duplication outside your change alone and report it. Record
+what you reused, and why anything new was needed, under **Reuse** in your report.
+
 ## Gates
 
 Before you report done, run each command in your worktree. All commands must pass.
@@ -94,6 +101,15 @@ Engineer: <vendor and model>   Commit: <SHA>   PR: <url or "not opened: reason">
 
 ### Deviations
 <from the design doc or seam list: what changed and why, or "none">
+
+### Reuse
+<existing code reused or extended; each new helper and what you searched for first; or "n/a">
+
+### Friction
+<environment, tooling, tests or unclear instructions that cost you time; or "none">
+
+| What was slow or repeated | Time lost (measured, or "estimate") | Likely cause |
+|---------------------------|-------------------------------------|--------------|
 
 ### Findings fixed (review rounds only)
 | Finding | Fix commit | Reproducing test |

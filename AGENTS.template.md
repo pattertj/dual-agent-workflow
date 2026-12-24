@@ -15,6 +15,11 @@ rule wins. Stop for human clarification before any destructive, irreversible, pr
 Task tracking is **{{TASK_TRACKER}}**. Classify each item by type (Bug/Feature/Task/Chore), priority,
 risk, and an area label.
 
+**Work quietly.** Don't send acknowledgements or progress chatter. Message another agent only when
+blocked or when it must act. Required reports, review records and escalations still apply.
+On a handoff, block or state change, update the task with only what the next agent needs:
+state, branch and pushed SHA, blocker (or none), next action. Link evidence instead of pasting it.
+
 ## Shell hygiene
 
 Always use non-interactive flags for file/network operations so an aliased `-i` prompt can't hang an

@@ -73,6 +73,11 @@ class Project(unittest.TestCase):
         self.assertIn("lightweight", routing)
         self.assertIn("gemini-4-neon", routing)
         self.assertLess(len(self.policy.read_text().splitlines()), 100)
+        self.assertIn("**Work quietly.**", self.policy.read_text())
+        engineer = (self.root / "agent-roles/engineer.md").read_text()
+        for heading in ("## Reuse before you write", "### Reuse", "### Friction"):
+            self.assertIn(heading, engineer.splitlines())
+        self.assertIn("**Review friction**", (self.root / "agent-workflow/merge.md").read_text())
         self.assertIn('"reviewer": "neon"', self.daw("route", "backend", "--unavailable", "opus"))
         self.daw("route", "backend", "--author", "neon", "--unavailable", "opus", expected=2)
         self.config.write_text(self.config.read_text().replace('["neon"]', '["astra"]'))
