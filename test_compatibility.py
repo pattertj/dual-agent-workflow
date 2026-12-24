@@ -13,6 +13,7 @@ from policy import MODELS, PROFILES, ROUTES, validate
 
 SOURCE = Path(__file__).resolve().parent
 RELEASES = {
+    "1.3.0": "fd09dffe627c1042fbccb6afeead85c9b346eba2",
     "1.2.0": "e1a34493e1a92ab2109eec0357a22c13deda8bd4",
     "1.1.0": "ad4b3df284496d60b422fd420c7ee09dc5d08cb1",
     "1.0.0": "bc938450ff1b8c8e7bb86410136e91335f1811ae",
@@ -81,7 +82,7 @@ lint = "make lint"
 backend = "sol" # local selection
 ''')
             cli(tmp / version / "daw", "init", "--yes")
-        if version in ("1.1.0", "1.2.0"):
+        if version in ("1.1.0", "1.2.0", "1.3.0"):
             cli(SOURCE / "daw", "verify", tmp / version / "examples/review.json",
                 "--head", "2" * 40, "--issue", "42", cwd=tmp / version)
         original = config.read_bytes()

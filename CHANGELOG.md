@@ -11,15 +11,20 @@ in a way that would change how already-adopted repos behave if they re-copied th
 
 <!-- Add new entries here as you revise the policy. -->
 
+## [1.4.0] - 2026-12-23
+
 ### Friction, reuse and handoffs
 
-- Engineers report friction: what was slow, the time lost, whether it blocked work and the likely
-  cause. The orchestrator saves it in one PR comment on receipt (on the task until a PR exists) and checks it before merge. At session end it checks the last 10 merged PRs
-  and files or updates one issue for the costliest recurring or blocking item. Fixes use the normal PR workflow.
+- Engineers report friction: what was slow, the time lost, whether it blocked work and the
+  likely cause. The orchestrator saves it in one PR comment on receipt (on the task until a PR
+  exists) and checks it before merge.
+- At session end the orchestrator checks the last 10 merged PRs and files or updates one issue
+  for the costliest recurring or blocking item. Fixes use the normal PR workflow.
 - Engineers search for existing code before adding a helper and record the result under Reuse.
-- Agents skip acknowledgements and update tasks with only state, branch and SHA, blocker and next action.
-  The orchestrator updates tasks for the read-only roles.
-- **Upgrade:** Run `daw diff` and `daw update`. Schema 1 and review records are unchanged.
+- Agents skip acknowledgements and update tasks with only state, branch and SHA, blocker and
+  next action. The orchestrator updates tasks for the read-only roles.
+- **Upgrade:** Run `daw diff` and `daw update`. Schema 1 and review records are unchanged. For
+  a hand merge update the root policy, Engineer contract, routing and merge checklist.
 
 ## [1.3.0] - 2026-12-21
 
@@ -226,7 +231,8 @@ in a way that would change how already-adopted repos behave if they re-copied th
 - `.github/ISSUE_TEMPLATE/policy-change.md` — issue template for proposing policy changes.
 - `LICENSE` — MIT.
 
-[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/pattertj/dual-agent-workflow/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/pattertj/dual-agent-workflow/compare/v1.0.0...v1.1.0
