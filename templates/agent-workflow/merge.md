@@ -18,8 +18,9 @@ its own `/merge` skill, but the checklist is the policy.
    that review, including a rebase, needs another delta round. That round is not optional.
 4. **CI green** on that head SHA.
 5. **Human approval on that SHA**, when required by profile, risk or disposition.
-6. **Friction saved.** The PR's single `### Friction` comment has one entry for each Engineer report
-   that listed friction (see `agent-workflow/routing.md`). Add any missing entry to that comment.
+6. **Friction saved.** If any Engineer report listed friction, the PR's single `### Friction` comment
+   has an entry for each such report (see `agent-workflow/routing.md`). Add any missing entry,
+   including those saved on the task. If every report says "none", this step passes without a comment.
 7. **Squash-merge.** `Closes #N` closes the issue. If the PR ships only part of the issue, the
    follow-up issue must already exist (see the operational rules below).
 8. **Clean up.** Tear down any companion broker (see `agent-workflow/providers/codex.md`), then remove the

@@ -82,5 +82,6 @@ Previous: <Reviewed-SHA or n/a>. Prior findings: <findings or n/a>.
 Check the Engineer report against the diff, assertion failure, mutation, reuse and actual gate results.
 Save its Friction section when you receive it, unless it says "none". Keep one PR comment headed
 `### Friction` and update it in place, with one entry per report labelled by the report's commit SHA.
+If no PR exists yet, save the entry on the task and move it to the PR comment when the PR opens.
 Run any missing gates before merge. Check the review checkout is clean before and after each
 review and still at the requested SHA. Discard a review that changed the checkout.

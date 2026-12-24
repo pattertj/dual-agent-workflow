@@ -14,7 +14,7 @@ in a way that would change how already-adopted repos behave if they re-copied th
 ### Friction, reuse and handoffs
 
 - Engineers report friction: what was slow, the time lost, whether it blocked work and the likely
-  cause. The orchestrator saves it in one PR comment on receipt and checks it before merge. At session end it checks the last 10 merged PRs
+  cause. The orchestrator saves it in one PR comment on receipt (on the task until a PR exists) and checks it before merge. At session end it checks the last 10 merged PRs
   and files or updates one issue for the costliest recurring or blocking item. Fixes use the normal PR workflow.
 - Engineers search for existing code before adding a helper and record the result under Reuse.
 - Agents skip acknowledgements and update tasks with only state, branch and SHA, blocker and next action.
