@@ -15,7 +15,7 @@ from diagnostics import doctor
 from review import run_metrics, run_review
 from policy import AXES, PROVIDERS, ROLES, render, route, selected_providers, table, validate, wizard
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 CONFIG = ".dual-agent.toml"
 LOCK = ".dual-agent.lock"
 MANAGED = {"AGENTS.md"} | {
